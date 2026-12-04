@@ -33,7 +33,7 @@ jobs:
         checks: ''
         exclude-checks: ''
         categories: 'plugin_repo'
-        exclude-directories: 'tests/*'
+        exclude-directories: 'tests/*,assets/swagger-ui'
         ignore-warnings: ''
         ignore-errors: ''
         include-experimental: ''
