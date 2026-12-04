@@ -1,8 +1,8 @@
 # JuanMa JWT Auth Pro
 
-[![Unit Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml)
-[![Plugin Check](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml)
-[![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
+[![Unit Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml) [![Plugin Check](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml) [![Integration Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml) [![Behat Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/behat-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/behat-tests.yml) [![PHPCS](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpcs.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpcs.yml) [![PHPStan](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpstan.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpstan.yml)
+
+[![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html) [![WordPress 5.6–7.1](https://img.shields.io/badge/WordPress-5.6%E2%80%937.1-blue.svg)](https://wordpress.org) [![PHP >=7.4](https://img.shields.io/badge/PHP-%3E%3D7.4-blue.svg)](https://www.php.net/)
 
 Modern JWT authentication with short-lived access tokens and HTTP-only refresh tokens (with rotation) for the WordPress REST API. Built for SPAs, mobile apps and headless WordPress.
 
