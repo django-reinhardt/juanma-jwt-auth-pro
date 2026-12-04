@@ -26,9 +26,10 @@ class HelpersTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		// Load helpers
+		// Load helpers (repo root and the wp-env plugin directory).
 		if ( ! function_exists( 'wp_auth_jwt_generate_token' ) ) {
-			require_once dirname( __DIR__, 2 ) . '/includes/helpers.php';
+			require_once dirname( __DIR__ ) . '/bootstrap-paths.php';
+			require_once jmjap_tests_plugin_file( 'includes/helpers.php' );
 		}
 
 		// Define constants for testing
@@ -167,10 +168,11 @@ class HelpersTest extends TestCase {
 		$ip                     = wp_auth_jwt_get_ip_address();
 		$this->assertSame( '192.168.1.1', $ip );
 
-		// Test with X-Forwarded-For (should take first IP)
-		$_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.1, 192.168.1.1';
+		// X-Forwarded-For: the first public address is used. Reserved
+		// documentation ranges (203.0.113.0/24) are rejected as spoofable.
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '8.8.8.8, 192.168.1.1';
 		$ip                              = wp_auth_jwt_get_ip_address();
-		$this->assertSame( '203.0.113.1', $ip );
+		$this->assertSame( '8.8.8.8', $ip );
 
 		// Clean up
 		unset( $_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_X_FORWARDED_FOR'] );

@@ -41,15 +41,14 @@ class CookieConfigTest extends TestCase
 	{
 		parent::setUp();
 
-		// Load the cookie config class - check both locations for CI and local
-		if (! class_exists('JuanMa_JWT_Auth_Pro_Cookie_Config')) {
-			if (file_exists(dirname(__DIR__, 2) . '/includes/class-jwt-cookie-config.php')) {
-				// In wp-env, mounted directly
-				require_once dirname(__DIR__, 2) . '/includes/class-jwt-cookie-config.php';
-			} else {
-				// In CI or local, in plugin directory
-				require_once dirname(__DIR__, 2) . '/plugin/juanma-jwt-auth-pro/includes/class-jwt-cookie-config.php';
-			}
+		require_once dirname( __DIR__ ) . '/bootstrap-paths.php';
+
+		if ( ! class_exists( 'JuanMa_JWT_Auth_Pro' ) ) {
+			require_once jmjap_tests_plugin_file( 'includes/class-auth-jwt.php' );
+		}
+
+		if ( ! class_exists( 'JuanMa_JWT_Auth_Pro_Cookie_Config' ) ) {
+			require_once jmjap_tests_plugin_file( 'includes/class-jwt-cookie-config.php' );
 		}
 
 		// Store original $_SERVER values.
@@ -241,9 +240,10 @@ class CookieConfigTest extends TestCase
 	 */
 	public function testCookieNameMatchesAuthJWTConstant(): void
 	{
-		// Load JuanMa_JWT_Auth_Pro class if available
-		if (! class_exists('JuanMa_JWT_Auth_Pro')) {
-			require_once dirname(__DIR__, 2) . '/includes/class-auth-jwt.php';
+		require_once dirname( __DIR__ ) . '/bootstrap-paths.php';
+
+		if ( ! class_exists( 'JuanMa_JWT_Auth_Pro' ) ) {
+			require_once jmjap_tests_plugin_file( 'includes/class-auth-jwt.php' );
 		}
 
 		$_SERVER['HTTP_HOST'] = 'localhost';

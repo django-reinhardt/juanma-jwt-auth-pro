@@ -38,23 +38,17 @@ class MainPluginTest extends TestCase
 	{
 		parent::setUp();
 
-		// Load the main plugin class - different path depending on context
-		if (! class_exists('JuanMa_JWT_Auth_Pro_Plugin')) {
-			// In wp-env, files are mounted directly
-			if (file_exists(dirname(__DIR__, 2) . '/juanma-jwt-auth-pro.php')) {
-				require_once dirname(__DIR__, 2) . '/juanma-jwt-auth-pro.php';
-			} else {
-				// Local testing outside wp-env
-				require_once dirname(__DIR__, 2) . '/plugin/juanma-jwt-auth-pro/juanma-jwt-auth-pro.php';
-			}
+		require_once dirname( __DIR__ ) . '/bootstrap-paths.php';
+
+		if ( ! class_exists( 'JuanMa_JWT_Auth_Pro_Plugin' ) ) {
+			require_once jmjap_tests_plugin_file( 'juanma-jwt-auth-pro.php' );
 		}
 
-		// Define constants for testing.
-		if (! defined('JMJAP_SECRET')) {
-			define('JMJAP_SECRET', 'test-secret-key-for-testing-only-jwt');
+		if ( ! defined( 'JMJAP_SECRET' ) ) {
+			define( 'JMJAP_SECRET', 'test-secret-key-for-testing-purposes-only-jwt-never-use-in-production' );
 		}
-		if (! defined('JMJAP_PLUGIN_DIR')) {
-			define('JMJAP_PLUGIN_DIR', dirname(__DIR__, 2) . '/');
+		if ( ! defined( 'JMJAP_PLUGIN_DIR' ) ) {
+			define( 'JMJAP_PLUGIN_DIR', jmjap_tests_paths()['plugin_dir'] . '/' );
 		}
 
 		$this->plugin = new JuanMa_JWT_Auth_Pro_Plugin();

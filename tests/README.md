@@ -1,173 +1,55 @@
-# JWT Plugin Testing
+# Tests
 
-This directory contains the test suite for the WP REST Auth JWT plugin.
+Unit tests live in `tests/unit/` and do not need a database. Integration tests in `tests/integration/` run inside WordPress.
 
-## Prerequisites
+## Requirements
 
+- PHP 7.4+ and Composer
 - Node.js 16+ and npm 8+
-- PHP 7.4+ with Composer
-- Docker and Docker Compose (for wp-env)
+- Docker, for wp-env
 
-## Setup
+## Commands
 
-1. **Install dependencies:**
-   ```bash
-   npm install
-   composer install
-   ```
-
-2. **Start the test environment:**
-   ```bash
-   npm run env:start
-   # or
-   composer run env:start
-   ```
-
-## Running Tests
-
-### Using wp-env (Recommended)
 ```bash
-# All tests
-composer test
-# or
-npm run test
+npm install
+composer install
+```
 
-# Unit tests only
+With wp-env (WordPress 7.1, PHP 8.1, site on port 8891, tests on port 8892):
+
+```bash
+composer run env:start   # or: npm run env:start
+
+composer test             # unit + integration + Behat
 composer test-unit
-
-# Integration tests only
 composer test-integration
 
-# Local tests (without wp-env)
+composer run env:stop
+```
+
+Without Docker, the unit suite only:
+
+```bash
 composer test-local
 ```
 
-### Manual phpunit
-```bash
-# Make sure wp-env is running first
-npm run env:start
+`test-local` is `vendor/bin/phpunit -c phpunit-unit.xml`. It loads `tests/bootstrap-unit.php`, which finds the plugin whether you are at the repo root or inside the wp-env plugin directory.
 
-# Run tests
-./vendor/bin/phpunit --configuration phpunit.xml
-```
+Integration tests use `phpunit.xml` and `tests/bootstrap-integration.php`. Inside wp-env the WordPress test library is `/wordpress-phpunit/wp-tests`. On the host, set `WP_TESTS_DIR` to a wp-phpunit checkout that contains `wp-tests-config.php`.
 
-## Test Structure
+## Layout
 
 ```
 tests/
-├── bootstrap.php              # Standard PHPUnit bootstrap
-├── bootstrap-wp-env.php       # wp-env specific bootstrap
-├── helpers/
-│   └── TestCase.php          # Base test case with utilities
-├── unit/                     # Unit tests
-│   ├── HelpersTest.php      # Helper functions tests
-│   ├── JWTAuthTest.php      # JWT authentication tests
-│   └── MainPluginTest.php   # Main plugin tests
-├── integration/             # Integration tests
-│   └── RestAPIIntegrationTest.php
-└── README.md               # This file
+├── bootstrap-paths.php        # repo-root and wp-env path resolution
+├── bootstrap-unit.php         # unit tests, no WordPress
+├── bootstrap-integration.php  # WordPress test suite
+├── wp-stubs.php               # functions used by the unit suite
+├── helpers/TestCase.php
+├── unit/
+└── integration/
 ```
 
-## Test Environment
+## CI
 
-- **WordPress**: Latest stable version
-- **PHP**: 8.1 (configurable in .wp-env.json)
-- **Database**: MySQL (via Docker)
-- **Ports**:
-  - Development: 8888
-  - Tests: 8889
-
-## Configuration
-
-The test environment is configured via `.wp-env.json`:
-
-```json
-{
-  "core": "WordPress/WordPress#6.4",
-  "phpVersion": "8.1",
-  "plugins": ["."],
-  "config": {
-    "WP_DEBUG": true,
-    "JWT_AUTH_PRO_SECRET": "test-secret"
-  },
-  "port": 8888,
-  "testsPort": 8889
-}
-```
-
-## Environment Management
-
-```bash
-# Start environment
-npm run env:start
-
-# Stop environment
-npm run env:stop
-
-# Restart environment
-npm run env:restart
-
-# Clean environment (reset database)
-npm run env:clean
-
-# Destroy environment (remove containers)
-npm run env:destroy
-```
-
-## Writing Tests
-
-### Unit Tests
-- Test individual functions and classes
-- Mock WordPress functions when needed
-- Extend `WPRestAuthJWT\Tests\Helpers\TestCase`
-
-### Integration Tests
-- Test full WordPress integration
-- Use real WordPress database
-- Extend `WP_UnitTestCase`
-
-### Example Test
-```php
-<?php
-use PHPUnit\Framework\TestCase;
-
-class ExampleTest extends TestCase
-{
-    public function testExample(): void
-    {
-        $this->assertTrue(true);
-    }
-}
-```
-
-## Debugging
-
-1. **Enable debug mode:**
-   ```bash
-   wp-env run tests-wordpress wp config set WP_DEBUG true
-   ```
-
-2. **View logs:**
-   ```bash
-   wp-env logs tests
-   ```
-
-3. **Access test site:**
-   - Development: http://localhost:8888
-   - Tests: http://localhost:8889
-
-## Continuous Integration
-
-Tests can be run in CI environments:
-
-```yaml
-# GitHub Actions example
-- name: Setup wp-env
-  run: |
-    npm install -g @wordpress/env
-    npm install
-    npm run env:start
-
-- name: Run tests
-  run: composer test
-```
+`.github/workflows/unit-tests.yml` runs `composer test-local` across PHP 7.4–8.5. `.github/workflows/integration-tests.yml` starts wp-env and runs `npm test`.

@@ -3,7 +3,7 @@ Contributors: juanmaguitar
 Donate link: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 5.6
-Tested up to: 6.9
+Tested up to: 7.1
 Stable tag: 1.2.1
 Requires PHP: 7.4
 License: GPLv2 or later
@@ -60,19 +60,19 @@ Unlike basic JWT plugins that use **single long-lived tokens**, JWT Auth Pro imp
 
 1. Upload the plugin files to `/wp-content/plugins/` directory
 2. Activate the plugin through the 'Plugins' screen in WordPress
-3. Go to Settings → JWT Auth Pro to configure the plugin
+3. Go to Settings → JuanMa JWT Auth Pro to configure the plugin
 
 = Configuration =
 
 **Via wp-config.php (Recommended for production):**
 ```php
-define('JWT_AUTH_PRO_SECRET', 'your-super-secret-key-here');
-define('JWT_AUTH_PRO_ACCESS_TTL', 3600);      // 1 hour
-define('JWT_AUTH_PRO_REFRESH_TTL', 2592000);  // 30 days
+define('JMJAP_SECRET', 'your-super-secret-key-here');
+define('JMJAP_ACCESS_TTL', 3600);      // 1 hour
+define('JMJAP_REFRESH_TTL', 2592000);  // 30 days
 ```
 
 **Via WordPress Admin:**
-Go to Settings → JWT Auth Pro to configure:
+Go to Settings → JuanMa JWT Auth Pro to configure:
 * JWT Secret Key
 * Token expiration times
 * CORS allowed origins
@@ -86,7 +86,7 @@ JWT Auth Pro implements modern security best practices with short-lived access t
 
 = Is HTTPS required? =
 
-HTTPS is strongly recommended for HTTPOnly cookies to work securely, especially in production environments.
+HTTPS is required in production so cross-origin refresh-token cookies can be sent (`SameSite=None` requires `Secure`). Localhost HTTP is supported for development.
 
 = Can I use this with mobile apps? =
 

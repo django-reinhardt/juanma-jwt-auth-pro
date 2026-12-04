@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Tested up to WordPress 7.1. wp-env uses the WordPress 7.1 branch, and the PHPUnit library constraint allows WordPress 7.x.
+- Unit and integration PHPUnit bootstraps resolve plugin paths from the repo root and from the wp-env layout. `composer test`, `test-unit`, `test-integration`, and `test-local` match the test docs.
+- CI unit matrix includes PHP 8.4 and 8.5 and runs every test in `tests/unit/`.
+
+### Fixed
+- README and readme.txt now use the settings menu **Settings → JuanMa JWT Auth Pro** and the `JMJAP_SECRET`, `JMJAP_ACCESS_TTL`, and `JMJAP_REFRESH_TTL` constants.
+
 ## [1.2.1] - 2025-12-09
 
 ### Security

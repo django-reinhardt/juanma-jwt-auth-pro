@@ -1,8 +1,12 @@
 # Documentation
 
-This directory contains extended documentation and examples for JWT Auth Pro.
+Extended documentation for JuanMa JWT Auth Pro.
 
-- Advanced Usage (JavaScript Client): ./advanced-usage.md
-- CORS & Cookies Guidance: ./cors-and-cookies.md
-
-
+- [Development guide](DEVELOPMENT.md) — wp-env, tests, linting, cross-origin setup
+- [Troubleshooting](TROUBLESHOOTING.md) — refresh cookies, 401s, CORS
+- [Cookie configuration](cookie-configuration.md)
+- [CORS and cookies](cors-and-cookies.md)
+- [JavaScript client example](advanced-usage.md)
+- [Dependency management](DEPENDENCY_MANAGEMENT.md)
+- [RFC 9700 compliance](RFC-9700-COMPLIANCE.md)
+- [RFC 7009 compliance](RFC-7009-COMPLIANCE.md)

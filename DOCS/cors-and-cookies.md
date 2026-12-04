@@ -48,7 +48,7 @@ Notes:
 
 ## WordPress plugin settings
 
-- Configure allowed origins in plugin settings (Settings → WP REST Auth JWT).
+- Configure allowed origins in plugin settings (Settings → JuanMa JWT Auth Pro).
 - Enable debug logging if troubleshooting CORS/cookie issues.
 
 
