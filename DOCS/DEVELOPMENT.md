@@ -1,5 +1,46 @@
 # Development Guide
 
+## Setup
+
+Requirements: PHP 7.4+ (CI also runs 8.4 and 8.5), Composer, Node.js 16+ and npm 8+. Docker is required for wp-env.
+
+```bash
+npm install
+composer install
+```
+
+`composer install` also installs the plugin's production dependency (`wp-rest-auth/auth-toolkit`) inside `plugin/juanma-jwt-auth-pro/`.
+
+## Running tests
+
+wp-env uses the WordPress 7.1 branch (`WordPress/WordPress#7.1-branch`), PHP 8.1, port **8891** (site) and **8892** (tests). See `.wp-env.json`.
+
+```bash
+# WordPress environment
+npm run env:start
+# or
+composer run env:start
+
+# Inside wp-env: unit tests, integration tests, then Behat
+composer test
+npm test
+
+composer test-unit
+composer test-integration
+
+# Unit tests on the host, without Docker. Covers tests/unit/.
+composer test-local
+```
+
+Stop or reset the environment with `npm run env:stop`, `npm run env:clean`, and `npm run env:destroy` (`composer run` accepts the same `env:*` script names).
+
+Lint and static analysis:
+
+```bash
+composer lint
+composer phpstan
+```
+
 ## Cross-Origin Development Setup
 
 When developing a frontend application (React, Vue, Angular, etc.) on a different port or domain than your WordPress installation, you need to configure CORS and cookie settings properly.
@@ -21,7 +62,7 @@ The plugin automatically detects development environments and configures cookies
 #### 1. Configure CORS Origins
 
 In your WordPress admin panel, go to:
-**Settings → JWT Auth Pro → General Settings**
+**Settings → JuanMa JWT Auth Pro → General Settings**
 
 Add your frontend origin to **CORS Allowed Origins**:
 ```
@@ -145,19 +186,7 @@ The plugin automatically detects your environment:
 
 ### Troubleshooting
 
-#### Cookies not being sent?
-
-1. Check browser console for CORS errors
-2. Verify `credentials: 'include'` (fetch) or `withCredentials: true` (axios)
-3. Ensure frontend origin is in CORS allowed origins
-4. Check cookie settings in browser DevTools → Application → Cookies
-
-#### Still getting "missing_refresh_token"?
-
-1. Verify the cookie `wp_jwt_refresh_token` exists in browser DevTools
-2. Check that requests include the cookie in Network tab → Headers → Cookie
-3. Ensure you're using the same protocol (both HTTP or both HTTPS)
-4. Try clearing browser cookies and logging in again
+Cookie, refresh-token, and CORS failures are collected in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ### Production Considerations
 

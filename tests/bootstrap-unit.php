@@ -1,48 +1,35 @@
 <?php
-
 /**
- * PHPUnit Bootstrap for Unit Tests
+ * PHPUnit bootstrap for unit tests.
  *
- * This bootstrap file is designed for testing isolated PHP functions without WordPress
- * dependencies. It loads only the minimum required components to test core JWT helper
- * functions and other standalone utilities.
- *
- * Unit tests using this bootstrap should focus on testing individual functions and
- * methods without relying on WordPress core functionality, database connections,
- * or complex integrations.
+ * Loads the plugin's toolkit-backed helpers without a WordPress install so the
+ * suite can run from the repo root (local `composer test-local` and the GitHub
+ * Actions PHP matrix) and from the wp-env plugin directory.
  *
  * @package   JM_JWTAuthPro
- * @author    JuanMa Garrido
- * @copyright 2025 JuanMa Garrido
  * @license   GPL-2.0-or-later
- * @since     1.0.0
- *
- * @link      https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
  */
 
-// Load Composer autoloaders - need both dev and production
-// First load dev dependencies (PHPUnit, etc.)
-if ( file_exists( dirname( __DIR__ ) . '/vendor-dev/autoload.php' ) ) {
-	// In wp-env, dev dependencies are mapped to vendor-dev
-	require_once dirname( __DIR__ ) . '/vendor-dev/autoload.php';
-} elseif ( file_exists( dirname( __DIR__ ) . '/vendor/autoload.php' ) ) {
-	// Local/CI testing with root vendor
-	require_once dirname( __DIR__ ) . '/vendor/autoload.php';
-}
+require_once __DIR__ . '/bootstrap-paths.php';
 
-// Then load plugin dependencies (wp-rest-auth/auth-toolkit)
-if ( file_exists( dirname( __DIR__ ) . '/plugin/juanma-jwt-auth-pro/vendor/autoload.php' ) ) {
-	// Always load plugin vendor if it exists
-	require_once dirname( __DIR__ ) . '/plugin/juanma-jwt-auth-pro/vendor/autoload.php';
-}
+$jmjap_paths = jmjap_tests_paths();
 
-// Define minimal constants needed for helpers.php
 if ( ! defined( 'ABSPATH' ) ) {
-	define( 'ABSPATH', '/tmp/' );
+	define( 'ABSPATH', __DIR__ . '/fixtures/wp-stub/' );
 }
+
+if ( $jmjap_paths['dev_autoload'] ) {
+	require_once $jmjap_paths['dev_autoload'];
+}
+
+if ( $jmjap_paths['plugin_autoload'] ) {
+	require_once $jmjap_paths['plugin_autoload'];
+}
+
+require_once __DIR__ . '/wp-stubs.php';
 
 if ( ! defined( 'JMJAP_SECRET' ) ) {
-	define( 'JMJAP_SECRET', 'test-secret-for-unit-testing' );
+	define( 'JMJAP_SECRET', 'test-secret-key-for-testing-purposes-only-jwt-never-use-in-production' );
 }
 
 if ( ! defined( 'JMJAP_ACCESS_TTL' ) ) {
@@ -53,15 +40,23 @@ if ( ! defined( 'JMJAP_REFRESH_TTL' ) ) {
 	define( 'JMJAP_REFRESH_TTL', 2592000 );
 }
 
-// Mock only essential WordPress functions needed by helpers.php
-if ( ! function_exists( 'wp_json_encode' ) ) {
-	function wp_json_encode( $data, $options = 0, $depth = 512 ) {
-		return json_encode( $data, $options, $depth );
+$jmjap_plugin_files = array(
+	'includes/helpers.php',
+	'includes/class-auth-jwt.php',
+	'includes/class-jwt-cookie-config.php',
+	'includes/class-openapi-spec.php',
+	'juanma-jwt-auth-pro.php',
+);
+
+foreach ( $jmjap_plugin_files as $jmjap_relative ) {
+	$jmjap_file = jmjap_tests_plugin_file( $jmjap_relative );
+	if ( ! is_readable( $jmjap_file ) ) {
+		fwrite( STDERR, "Unit bootstrap could not read {$jmjap_file}\n" );
+		exit( 1 );
 	}
+	require_once $jmjap_file;
 }
 
-// Load only the helpers.php file for basic function testing
-require_once dirname( __DIR__ ) . '/plugin/juanma-jwt-auth-pro/includes/helpers.php';
-
-echo "JWT Auth Pro WP REST API Unit Test environment loaded successfully!\n";
-echo 'PHP version: ' . PHP_VERSION . "\n\n";
+echo "JWT Auth Pro unit test environment loaded.\n";
+echo 'PHP version: ' . PHP_VERSION . "\n";
+echo 'Plugin directory: ' . $jmjap_paths['plugin_dir'] . "\n\n";

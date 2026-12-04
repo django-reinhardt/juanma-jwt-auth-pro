@@ -33,9 +33,10 @@ class PluginActivationTest extends WP_UnitTestCase
 	{
 		parent::setUp();
 
-		// Ensure plugin class is loaded.
-		if (! class_exists('JuanMa_JWT_Auth_Pro_Plugin')) {
-			require_once dirname(__DIR__, 2) . '/juanma-jwt-auth-pro.php';
+		require_once dirname( __DIR__ ) . '/bootstrap-paths.php';
+
+		if ( ! class_exists( 'JuanMa_JWT_Auth_Pro_Plugin' ) ) {
+			require_once jmjap_tests_plugin_file( 'juanma-jwt-auth-pro.php' );
 		}
 
 		// Set required constants.

@@ -20,14 +20,16 @@ class JWTAuthTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		// Load the JWT auth class
+		require_once dirname( __DIR__ ) . '/bootstrap-paths.php';
+
+		// Load the JWT auth class.
 		if ( ! class_exists( 'JuanMa_JWT_Auth_Pro' ) ) {
-			require_once dirname( __DIR__, 2 ) . '/includes/class-auth-jwt.php';
+			require_once jmjap_tests_plugin_file( 'includes/class-auth-jwt.php' );
 		}
 
-		// Load helpers
+		// Load helpers.
 		if ( ! function_exists( 'wp_auth_jwt_generate_token' ) ) {
-			require_once dirname( __DIR__, 2 ) . '/includes/helpers.php';
+			require_once jmjap_tests_plugin_file( 'includes/helpers.php' );
 		}
 
 		// Define constants for testing

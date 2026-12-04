@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '7.4', '8.0', '8.1', '8.2', '8.3' ]
+        php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5' ]
 
     steps:
       - name: Checkout
@@ -50,4 +51,4 @@ jobs:
         run: find plugin/juanma-jwt-auth-pro -name "*.php" -not -path "*/vendor/*" -exec php -l {} \;
 
       - name: Run unit tests (PHP compatibility)
-        run: vendor/bin/phpunit -c phpunit-unit.xml --testdox
+        run: composer test-local

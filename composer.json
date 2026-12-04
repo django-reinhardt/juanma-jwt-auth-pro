@@ -27,8 +27,8 @@
     "php": ">=7.4"
   },
   "require-dev": {
-    "phpunit/phpunit": "^9.0",
-    "wp-phpunit/wp-phpunit": "^6.0",
+    "phpunit/phpunit": "^9.6",
+    "wp-phpunit/wp-phpunit": "^6.0 || ^7.0",
     "yoast/phpunit-polyfills": "^1.0",
     "wp-coding-standards/wpcs": "^3.1",
     "squizlabs/php_codesniffer": "^3.12",
@@ -44,7 +44,15 @@
       "": "tests/behat/bootstrap/"
     }
   },
-  "scripts": {
+    "scripts": {
+    "test": "npm test",
+    "test-unit": "npm run test:unit",
+    "test-integration": "npm run test:integration",
+    "test-local": "vendor/bin/phpunit -c phpunit-unit.xml --testdox",
+    "env:start": "npm run env:start",
+    "env:stop": "npm run env:stop",
+    "env:clean": "npm run env:clean",
+    "env:destroy": "npm run env:destroy",
     "lint": "phpcs -d memory_limit=512M",
     "lint-fix": "phpcbf -d memory_limit=512M",
     "phpstan": "vendor/bin/phpstan analyse --memory-limit=512M",
