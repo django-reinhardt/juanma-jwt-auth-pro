@@ -100,6 +100,79 @@ function wp_auth_jwt_hash_token( string $token, string $secret ): string {
 }
 
 /**
+ * Historical placeholder that must never be used or displayed as a secret.
+ *
+ * @param mixed $secret Candidate secret.
+ * @return bool True when the value is the removed placeholder.
+ */
+function wp_auth_jwt_is_placeholder_secret( $secret ): bool {
+	return is_string( $secret ) && 'placeholder-secret-not-configured' === $secret;
+}
+
+/**
+ * Value safe to print in the admin secret field.
+ *
+ * @param string $secret Candidate secret.
+ * @return string Empty when the value is the historical placeholder.
+ */
+function wp_auth_jwt_secret_for_display( string $secret ): string {
+	if ( wp_auth_jwt_is_placeholder_secret( $secret ) ) {
+		return '';
+	}
+
+	return $secret;
+}
+
+/**
+ * Signing secret from wp-config.php, or the saved admin setting.
+ *
+ * A non-empty JMJAP_SECRET wins. The historical placeholder is treated as unset.
+ *
+ * @return string Usable secret, or an empty string when none is configured.
+ */
+function wp_auth_jwt_configured_secret(): string {
+	$secret = '';
+
+	if ( defined( 'JMJAP_SECRET' ) && is_string( JMJAP_SECRET ) && '' !== JMJAP_SECRET && ! wp_auth_jwt_is_placeholder_secret( JMJAP_SECRET ) ) {
+		$secret = JMJAP_SECRET;
+	} else {
+		$settings = get_option( 'jwt_auth_pro_settings', array() );
+		if ( is_array( $settings ) && isset( $settings['secret_key'] ) && is_string( $settings['secret_key'] ) ) {
+			$secret = $settings['secret_key'];
+		}
+	}
+
+	if ( wp_auth_jwt_is_placeholder_secret( $secret ) ) {
+		return '';
+	}
+
+	return $secret;
+}
+
+/**
+ * Resolve a token lifetime in seconds.
+ *
+ * A defined wp-config constant wins over the saved admin value. Non-positive
+ * values fall through to $default. This does not define the constant.
+ *
+ * @param string $constant_name   Constant name, for example JMJAP_ACCESS_TTL.
+ * @param mixed  $option_value    Saved admin value.
+ * @param int    $fallback_seconds Fallback lifetime in seconds.
+ * @return int Positive lifetime in seconds.
+ */
+function wp_auth_jwt_resolve_ttl( string $constant_name, $option_value, int $fallback_seconds ): int {
+	if ( defined( $constant_name ) ) {
+		$option_value = constant( $constant_name );
+	}
+
+	if ( is_numeric( $option_value ) && (int) $option_value > 0 ) {
+		return (int) $option_value;
+	}
+
+	return $fallback_seconds;
+}
+
+/**
  * Get client IP address with proxy support.
  *
  * @return string Client IP address.

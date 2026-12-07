@@ -113,9 +113,13 @@ class MainPluginTest extends TestCase
 		// Test that setup_constants method exists.
 		$this->assertTrue(method_exists($this->plugin, 'setup_constants'));
 
-		// Test constants are properly set up.
+		$this->plugin->init();
+
+		// wp-config may define the secret. The plugin must not define TTL constants.
 		$this->assertTrue(defined('JMJAP_SECRET'));
 		$this->assertNotEmpty(JMJAP_SECRET);
+		$this->assertFalse(defined('JMJAP_ACCESS_TTL'));
+		$this->assertFalse(defined('JMJAP_REFRESH_TTL'));
 	}
 
 	/**

@@ -36,12 +36,6 @@ class JWTAuthTest extends TestCase {
 		if ( ! defined( 'JMJAP_SECRET' ) ) {
 			define( 'JMJAP_SECRET', 'test-secret-key-for-testing-only-jwt' );
 		}
-		if ( ! defined( 'JMJAP_ACCESS_TTL' ) ) {
-			define( 'JMJAP_ACCESS_TTL', 3600 );
-		}
-		if ( ! defined( 'JMJAP_REFRESH_TTL' ) ) {
-			define( 'JMJAP_REFRESH_TTL', 86400 );
-		}
 
 		$this->auth_jwt = new JuanMa_JWT_Auth_Pro();
 	}
@@ -164,15 +158,12 @@ class JWTAuthTest extends TestCase {
 	 * Test JWT constants are properly defined.
 	 */
 	public function testJWTConstants(): void {
-		// Test JWT constants are available
+		// The secret may be supplied by wp-config. TTL constants are optional
+		// overrides and must not be forced by the test suite or the plugin.
 		$this->assertTrue( defined( 'JMJAP_SECRET' ) );
-		$this->assertTrue( defined( 'JMJAP_ACCESS_TTL' ) );
-		$this->assertTrue( defined( 'JMJAP_REFRESH_TTL' ) );
-
-		// Test values are reasonable
-		$this->assertGreaterThan( 0, JMJAP_ACCESS_TTL );
-		$this->assertGreaterThan( 0, JMJAP_REFRESH_TTL );
 		$this->assertNotEmpty( JMJAP_SECRET );
+		$this->assertFalse( defined( 'JMJAP_ACCESS_TTL' ) );
+		$this->assertFalse( defined( 'JMJAP_REFRESH_TTL' ) );
 	}
 
 	/**
