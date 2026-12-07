@@ -2,7 +2,8 @@ name: Both plugins coexist
 
 on:
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -49,14 +50,7 @@ jobs:
 
       - name: Point wp-env at both plugins
         run: |
-          cat > .wp-env.override.json <<'EOF'
-          {
-            "plugins": [
-              "./plugin/juanma-jwt-auth-pro",
-              "./oauth-plugin"
-            ]
-          }
-          EOF
+          python3 -c 'open(".wp-env.override.json","w").write("{\"plugins\":[\"./plugin/juanma-jwt-auth-pro\",\"./oauth-plugin\"]}\n")'
 
       - name: Start wp-env
         run: npm run env:start

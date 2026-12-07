@@ -1,6 +1,9 @@
 name: 'plugin-check'
 on:
   pull_request:
+    branches:
+      - main
+      - 'releases/*'
   push:
     branches:
     - main
