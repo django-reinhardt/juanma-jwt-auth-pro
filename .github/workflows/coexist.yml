@@ -2,7 +2,6 @@ name: Both plugins coexist
 
 on:
   pull_request:
-    branches: [ main, cursor/pin-toolkit-1.0.1-27a6 ]
   workflow_dispatch:
 
 permissions:
