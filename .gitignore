@@ -32,6 +32,7 @@ debug.log
 /tmp/
 
 *.zip
+/build/
 
 # SVN checkout (for WordPress.org deployment)
 /svn-checkout/

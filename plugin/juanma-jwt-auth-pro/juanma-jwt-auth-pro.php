@@ -45,13 +45,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Load the prefixed toolkit autoloader. Fall back to Composer's autoloader
-// only when Strauss has not built vendor-prefixed yet.
-$jmjap_prefixed_autoload = __DIR__ . '/vendor-prefixed/autoload.php';
-if ( is_readable( $jmjap_prefixed_autoload ) ) {
-	require_once $jmjap_prefixed_autoload;
-} elseif ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
-	require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/includes/class-jmjap-prefixed-toolkit.php';
+if ( ! JMJAP_Prefixed_Toolkit::load( __DIR__ ) ) {
+	add_action( 'admin_notices', array( 'JMJAP_Prefixed_Toolkit', 'notice' ) );
+	return;
 }
 
 define( 'JMJAP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

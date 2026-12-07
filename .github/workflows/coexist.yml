@@ -5,9 +5,21 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      oauth_ref:
+        description: OAuth repository ref. Defaults to main once that branch has Strauss.
+        required: false
+        default: main
+        type: string
 
 permissions:
   contents: read
+
+env:
+  # main is the default after the OAuth Strauss branch merges. Until then this
+  # points at the open PR. A workflow_dispatch input replaces it. The job warns
+  # when the ref is not main so the switch is visible.
+  COEXIST_OAUTH_REF: cursor/strauss-prefix-oauth-27a6
 
 jobs:
   coexist:
@@ -18,12 +30,23 @@ jobs:
       - name: Checkout JWT plugin
         uses: actions/checkout@v4
 
-      # This ref is the open Strauss PR branch. After that PR merges, point it at main.
-      - name: Checkout OAuth plugin Strauss branch
+      - name: Choose the OAuth ref
+        id: oauth
+        run: |
+          ref="${{ github.event.inputs.oauth_ref }}"
+          if [ -z "$ref" ]; then
+            ref="${COEXIST_OAUTH_REF:-main}"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          if [ "$ref" != "main" ]; then
+            echo "::warning title=Coexistence is not on OAuth main::Checking out ${ref}. Set COEXIST_OAUTH_REF to main, or delete it, once the OAuth Strauss changes are on main."
+          fi
+
+      - name: Checkout OAuth plugin
         uses: actions/checkout@v4
         with:
           repository: juanma-wp/oauth2-auth-pro-wp-rest-api
-          ref: cursor/strauss-prefix-oauth-27a6
+          ref: ${{ steps.oauth.outputs.ref }}
           path: oauth-plugin
 
       - name: Setup Node.js
@@ -92,7 +115,7 @@ jobs:
             $jwt = rest_do_request( new WP_REST_Request( "POST", "/jwt/v1/token" ) );
             $oauth = rest_do_request( new WP_REST_Request( "POST", "/oauth2/v1/token" ) );
             echo "jwt=" . $jwt->get_status() . " oauth=" . $oauth->get_status() . PHP_EOL;
-            if ( $jwt->get_status() >= 500 || $oauth->get_status() >= 500 || 404 === $jwt->get_status() || 404 === $oauth->get_status() ) {
+            if ( 400 !== $jwt->get_status() || 400 !== $oauth->get_status() ) {
               exit( 1 );
             }
           '
