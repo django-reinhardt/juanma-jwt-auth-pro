@@ -32,7 +32,7 @@ class JMJAP_Prefixed_Toolkit {
 	/**
 	 * Admin notice when the prefixed toolkit was not built.
 	 */
-	public static function notice() {
+	public static function notice(): void {
 		echo '<div class="notice notice-error"><p>';
 		echo esc_html__( 'JuanMa JWT Auth Pro is inactive because vendor-prefixed/autoload.php is missing. Run composer install in the plugin directory.', 'juanma-jwt-auth-pro' );
 		echo '</p></div>';
