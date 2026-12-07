@@ -9,7 +9,11 @@ if [ -L "vendor/wp-rest-auth/auth-toolkit" ]; then
     echo "Symlink removed"
 fi
 
-echo "==> Installing production dependencies..."
+echo "==> Installing production dependencies from composer.lock..."
+if [ ! -f composer.lock ]; then
+    echo "Error: composer.lock is missing. Refusing to resolve floating versions."
+    exit 1
+fi
 composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 
 echo "==> Checking for zip utility..."
