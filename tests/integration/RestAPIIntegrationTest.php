@@ -348,7 +348,7 @@ class RestAPIIntegrationTest extends WP_UnitTestCase
 		$response = $this->server->dispatch($request);
 
 		// Test that CORS is handled via Cors class from toolkit
-		$this->assertTrue(class_exists('\WPRestAuth\AuthToolkit\Http\Cors'));
+		$this->assertTrue(class_exists('\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors'));
 
 		// Clean up
 		unset($_SERVER['HTTP_ORIGIN']);

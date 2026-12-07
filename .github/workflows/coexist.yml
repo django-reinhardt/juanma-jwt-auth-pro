@@ -1,0 +1,88 @@
+name: Both plugins coexist
+
+on:
+  pull_request:
+    branches: [ main, cursor/pin-toolkit-1.0.1-27a6 ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coexist:
+    name: Activate both plugins and hit token endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout JWT plugin
+        uses: actions/checkout@v4
+
+      # This ref is the open Strauss PR branch. After that PR merges, point it at main.
+      - name: Checkout OAuth plugin Strauss branch
+        uses: actions/checkout@v4
+        with:
+          repository: juanma-wp/oauth2-auth-pro-wp-rest-api
+          ref: cursor/strauss-prefix-oauth-27a6
+          path: oauth-plugin
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer:v2
+
+      - name: Install Node dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build prefixed JWT toolkit
+        working-directory: plugin/juanma-jwt-auth-pro
+        run: composer install --no-dev --prefer-dist --no-progress --no-interaction
+
+      - name: Build prefixed OAuth toolkit
+        working-directory: oauth-plugin
+        run: composer install --no-dev --prefer-dist --no-progress --no-interaction
+
+      - name: Point wp-env at both plugins
+        run: |
+          cat > .wp-env.override.json <<'EOF'
+          {
+            "plugins": [
+              "./plugin/juanma-jwt-auth-pro",
+              "./oauth-plugin"
+            ]
+          }
+          EOF
+
+      - name: Start wp-env
+        run: npm run env:start
+
+      - name: Activate both plugins and request each token endpoint
+        run: |
+          wp-env run tests-cli wp plugin activate juanma-jwt-auth-pro oauth-plugin
+          wp-env run tests-cli wp eval '
+            $jwt_class = "JuanmaJwtAuthPro\\Vendor\\WPRestAuth\\AuthToolkit\\Token\\RefreshTokenManager";
+            $oauth_class = "OAuth2AuthPro\\Vendor\\WPRestAuth\\AuthToolkit\\Token\\RefreshTokenManager";
+            if ( ! class_exists( $jwt_class ) || ! class_exists( $oauth_class ) ) {
+              fwrite( STDERR, "Prefixed toolkit classes were not both loaded.\n" );
+              exit( 1 );
+            }
+            if ( class_exists( "WPRestAuth\\AuthToolkit\\Token\\RefreshTokenManager" ) ) {
+              fwrite( STDERR, "Unprefixed toolkit class leaked into the request.\n" );
+              exit( 1 );
+            }
+            $jwt = rest_do_request( new WP_REST_Request( "POST", "/jwt/v1/token" ) );
+            $oauth = rest_do_request( new WP_REST_Request( "POST", "/oauth2/v1/token" ) );
+            echo "jwt=" . $jwt->get_status() . " oauth=" . $oauth->get_status() . PHP_EOL;
+            if ( $jwt->get_status() >= 500 || $oauth->get_status() >= 500 || 404 === $jwt->get_status() || 404 === $oauth->get_status() ) {
+              exit( 1 );
+            }
+          '
+
+      - name: Stop wp-env
+        if: always()
+        run: npm run env:stop

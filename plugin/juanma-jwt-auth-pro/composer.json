@@ -32,5 +32,30 @@
       "includes/class-auth-jwt.php",
       "includes/class-openapi-spec.php"
     ]
+  },
+  "scripts": {
+    "prefix-namespaces": [
+      "sh -c 'test -f bin/strauss.phar || (mkdir -p bin && curl -fsSL -o bin/strauss.phar https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar)'",
+      "@php bin/strauss.phar"
+    ],
+    "post-install-cmd": [
+      "@prefix-namespaces"
+    ],
+    "post-update-cmd": [
+      "@prefix-namespaces"
+    ]
+  },
+  "extra": {
+    "strauss": {
+      "target_directory": "vendor-prefixed",
+      "namespace_prefix": "JuanmaJwtAuthPro\\Vendor\\",
+      "classmap_prefix": "JuanmaJwtAuthPro_Vendor_",
+      "constant_prefix": "JUANMAJWTAUTHPRO_VENDOR_",
+      "packages": [
+        "wp-rest-auth/auth-toolkit"
+      ],
+      "update_call_sites": false,
+      "delete_vendor_packages": false
+    }
   }
 }

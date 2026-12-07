@@ -217,7 +217,7 @@ class SettingsSecurityTest extends TestCase {
 	 * @return \JM_JWTAuthPro\JuanMa_JWT_Auth_Pro_Admin_Settings
 	 */
 	private function admin_settings() {
-		$this->assertTrue( class_exists( 'WPRestAuth\AuthToolkit\Admin\BaseAdminSettings' ) );
+		$this->assertTrue( class_exists( 'JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Admin\BaseAdminSettings' ) );
 
 		return new \JM_JWTAuthPro\JuanMa_JWT_Auth_Pro_Admin_Settings();
 	}

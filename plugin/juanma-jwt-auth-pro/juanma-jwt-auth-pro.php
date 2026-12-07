@@ -45,8 +45,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Load Composer autoloader.
-if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
+// Load the prefixed toolkit autoloader. Fall back to Composer's autoloader
+// only when Strauss has not built vendor-prefixed yet.
+$jmjap_prefixed_autoload = __DIR__ . '/vendor-prefixed/autoload.php';
+if ( is_readable( $jmjap_prefixed_autoload ) ) {
+	require_once $jmjap_prefixed_autoload;
+} elseif ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 	require_once __DIR__ . '/vendor/autoload.php';
 }
 
@@ -109,6 +113,7 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	private function load_dependencies(): void {
 		// Load non-class files that contain helper functions.
 		require_once JMJAP_PLUGIN_DIR . 'includes/helpers.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-auth-pro-admin-settings.php';
 
 		// The JuanMa_JWT_Auth_Pro_Admin_Settings class is namespaced but uses WordPress naming convention.
 		// It will be autoloaded via Composer classmap when needed (JM_JWTAuthPro\JuanMa_JWT_Auth_Pro_Admin_Settings).
@@ -138,7 +143,7 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		// Initialize admin settings.
 		if ( is_admin() ) {
 			// Check if the base class exists before trying to instantiate.
-			if ( class_exists( 'WPRestAuth\AuthToolkit\Admin\BaseAdminSettings' ) ) {
+			if ( class_exists( 'JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Admin\BaseAdminSettings' ) ) {
 				new JM_JWTAuthPro\JuanMa_JWT_Auth_Pro_Admin_Settings();
 			} else {
 				// Log error or show admin notice about missing dependency.
@@ -192,8 +197,8 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 
 		// Enable CORS using the toolkit's Cors class.
 		// This handles everything: validation, preflight, headers.
-		if ( class_exists( '\WPRestAuth\AuthToolkit\Http\Cors' ) ) {
-			\WPRestAuth\AuthToolkit\Http\Cors::enableForWordPress( $allowed_origins );
+		if ( class_exists( '\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors' ) ) {
+			\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::enableForWordPress( $allowed_origins );
 		}
 	}
 

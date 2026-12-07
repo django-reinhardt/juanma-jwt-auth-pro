@@ -151,7 +151,7 @@ class JWTAuthTest extends TestCase {
 		$this->assertTrue( function_exists( 'wp_auth_jwt_maybe_add_cors_headers' ) );
 
 		// Verify Cors class exists in toolkit
-		$this->assertTrue( class_exists( '\WPRestAuth\AuthToolkit\Http\Cors' ) );
+		$this->assertTrue( class_exists( '\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors' ) );
 	}
 
 	/**

@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WPRestAuth\AuthToolkit\Http\Cookie;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cookie;
 
 /**
  * JWT Authentication Handler Class.
@@ -46,7 +46,7 @@ class JuanMa_JWT_Auth_Pro {
 	 *
 	 * Null until a real signing secret is configured.
 	 *
-	 * @var \WPRestAuth\AuthToolkit\Token\RefreshTokenManager|null
+	 * @var \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\RefreshTokenManager|null
 	 */
 	private $refresh_token_manager = null;
 
@@ -61,7 +61,7 @@ class JuanMa_JWT_Auth_Pro {
 			return;
 		}
 
-		$this->refresh_token_manager = new \WPRestAuth\AuthToolkit\Token\RefreshTokenManager(
+		$this->refresh_token_manager = new \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\RefreshTokenManager(
 			$wpdb->prefix . 'jwt_refresh_tokens',
 			$secret,
 			'jwt'
@@ -166,8 +166,8 @@ class JuanMa_JWT_Auth_Pro {
 	 */
 	public function issue_token( WP_REST_Request $request ) {
 		// Handle CORS preflight using toolkit.
-		if ( \WPRestAuth\AuthToolkit\Http\Cors::isOptionsRequest() ) {
-			return \WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
+		if ( \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::isOptionsRequest() ) {
+			return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
 		}
 
 		$username = $request->get_param( 'username' );
@@ -237,8 +237,8 @@ class JuanMa_JWT_Auth_Pro {
 	 */
 	public function refresh_access_token( WP_REST_Request $request ) {
 		// Handle CORS preflight using toolkit.
-		if ( \WPRestAuth\AuthToolkit\Http\Cors::isOptionsRequest() ) {
-			return \WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
+		if ( \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::isOptionsRequest() ) {
+			return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
 		}
 
 		// Use Cookie::get() which handles both $_COOKIE and HTTP_COOKIE header fallback.
@@ -309,8 +309,8 @@ class JuanMa_JWT_Auth_Pro {
 	 */
 	public function logout( WP_REST_Request $request ): WP_REST_Response {
 		// Handle CORS preflight using toolkit.
-		if ( \WPRestAuth\AuthToolkit\Http\Cors::isOptionsRequest() ) {
-			return \WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
+		if ( \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::isOptionsRequest() ) {
+			return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::handleOptionsRequest();
 		}
 
 		// Use Cookie::get() which handles both $_COOKIE and HTTP_COOKIE header fallback.
