@@ -159,11 +159,15 @@ class JWTAuthTest extends TestCase {
 	 */
 	public function testJWTConstants(): void {
 		// The secret may be supplied by wp-config. TTL constants are optional
-		// overrides and must not be forced by the test suite or the plugin.
+		// wp-config overrides. wp-env defines them; the stub unit bootstrap does not.
 		$this->assertTrue( defined( 'JMJAP_SECRET' ) );
 		$this->assertNotEmpty( JMJAP_SECRET );
-		$this->assertFalse( defined( 'JMJAP_ACCESS_TTL' ) );
-		$this->assertFalse( defined( 'JMJAP_REFRESH_TTL' ) );
+		if ( defined( 'JMJAP_ACCESS_TTL' ) ) {
+			$this->assertGreaterThan( 0, (int) JMJAP_ACCESS_TTL );
+			$this->assertGreaterThan( 0, (int) JMJAP_REFRESH_TTL );
+		} else {
+			$this->assertFalse( defined( 'JMJAP_REFRESH_TTL' ) );
+		}
 	}
 
 	/**

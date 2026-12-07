@@ -25,10 +25,12 @@ class SettingsSecurityTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$GLOBALS['jmjap_test_options']['jwt_auth_pro_settings'] = array(
-			'secret_key'           => $this->stored_secret,
-			'access_token_expiry'  => 3600,
-			'refresh_token_expiry' => 2592000,
+		$this->save_jwt_settings(
+			array(
+				'secret_key'           => $this->stored_secret,
+				'access_token_expiry'  => 3600,
+				'refresh_token_expiry' => 2592000,
+			)
 		);
 		$GLOBALS['jmjap_test_settings_errors'] = array();
 	}
@@ -39,25 +41,36 @@ class SettingsSecurityTest extends TestCase {
 	protected function tearDown(): void {
 		unset( $GLOBALS['jmjap_test_options']['jwt_auth_pro_settings'] );
 		$GLOBALS['jmjap_test_settings_errors'] = array();
+		if ( function_exists( 'delete_option' ) ) {
+			delete_option( 'jwt_auth_pro_settings' );
+		}
 		parent::tearDown();
 	}
 
 	/**
-	 * Admin TTL applies when wp-config did not define the constant.
+	 * Access TTL comes from the admin option, unless wp-config defined the constant.
+	 *
+	 * wp-env writes JMJAP_ACCESS_TTL into wp-config.php, so that job exercises
+	 * the constant-wins path. The stub unit bootstrap leaves the constant undefined.
 	 */
 	public function testAdminAccessTtlAppliesWhenConstantIsAbsent(): void {
-		$this->assertFalse( defined( 'JMJAP_ACCESS_TTL' ) );
+		$this->save_jwt_settings(
+			array(
+				'secret_key'           => $this->stored_secret,
+				'access_token_expiry'  => 1800,
+				'refresh_token_expiry' => 2592000,
+			)
+		);
 
-		$GLOBALS['jmjap_test_options']['jwt_auth_pro_settings']['access_token_expiry'] = 1800;
+		$expected = defined( 'JMJAP_ACCESS_TTL' ) ? (int) JMJAP_ACCESS_TTL : 1800;
+		$this->assertSame( $expected, wp_auth_jwt_resolve_ttl( 'JMJAP_ACCESS_TTL', 1800, 3600 ) );
 
-		$this->assertSame( 1800, wp_auth_jwt_resolve_ttl( 'JMJAP_ACCESS_TTL', 1800, 3600 ) );
-
-		$auth  = new JuanMa_JWT_Auth_Pro();
-		$token = $auth->generate_access_token( 7 );
+		$auth   = new JuanMa_JWT_Auth_Pro();
+		$token  = $auth->generate_access_token( 7 );
 		$claims = wp_auth_jwt_decode( $token, JMJAP_SECRET );
 
 		$this->assertIsArray( $claims );
-		$this->assertSame( 1800, (int) $claims['exp'] - (int) $claims['iat'] );
+		$this->assertSame( $expected, (int) $claims['exp'] - (int) $claims['iat'] );
 	}
 
 	/**
@@ -96,7 +109,7 @@ class SettingsSecurityTest extends TestCase {
 		$this->assertSame( $this->stored_secret, $result['secret_key'] );
 		$this->assertSame( 1800, $result['access_token_expiry'] );
 		$this->assertSame( 7200, $result['refresh_token_expiry'] );
-		$this->assertNotEmpty( $GLOBALS['jmjap_test_settings_errors'] );
+		$this->assertNotEmpty( $this->settings_errors() );
 	}
 
 	/**
@@ -150,7 +163,9 @@ class SettingsSecurityTest extends TestCase {
 	 * A previously stored placeholder is cleared instead of kept.
 	 */
 	public function testSanitizerDropsStoredPlaceholder(): void {
-		$GLOBALS['jmjap_test_options']['jwt_auth_pro_settings']['secret_key'] = 'placeholder-secret-not-configured';
+		$stored                = $this->current_jwt_settings();
+		$stored['secret_key']  = 'placeholder-secret-not-configured';
+		$this->save_jwt_settings( $stored );
 
 		$settings = $this->admin_settings();
 		$result   = $settings->sanitize_jwt_settings(
@@ -171,7 +186,9 @@ class SettingsSecurityTest extends TestCase {
 		$this->assertSame( '', wp_auth_jwt_secret_for_display( 'placeholder-secret-not-configured' ) );
 		$this->assertSame( JMJAP_SECRET, wp_auth_jwt_configured_secret() );
 
-		$GLOBALS['jmjap_test_options']['jwt_auth_pro_settings']['secret_key'] = 'placeholder-secret-not-configured';
+		$stored               = $this->current_jwt_settings();
+		$stored['secret_key'] = 'placeholder-secret-not-configured';
+		$this->save_jwt_settings( $stored );
 
 		$settings = $this->admin_settings();
 		ob_start();
@@ -203,5 +220,44 @@ class SettingsSecurityTest extends TestCase {
 		$this->assertTrue( class_exists( 'WPRestAuth\AuthToolkit\Admin\BaseAdminSettings' ) );
 
 		return new \JM_JWTAuthPro\JuanMa_JWT_Auth_Pro_Admin_Settings();
+	}
+
+	/**
+	 * Persist JWT settings for both the unit-test option stub and real WordPress.
+	 *
+	 * @param array<string, mixed> $settings Settings to store.
+	 * @return void
+	 */
+	private function save_jwt_settings( array $settings ): void {
+		$GLOBALS['jmjap_test_options']['jwt_auth_pro_settings'] = $settings;
+		if ( function_exists( 'update_option' ) ) {
+			update_option( 'jwt_auth_pro_settings', $settings );
+		}
+	}
+
+	/**
+	 * Settings currently stored for this test.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function current_jwt_settings(): array {
+		$settings = get_option( 'jwt_auth_pro_settings', array() );
+		return is_array( $settings ) ? $settings : array();
+	}
+
+	/**
+	 * Settings errors recorded by the stub or by WordPress.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function settings_errors(): array {
+		if ( function_exists( 'get_settings_errors' ) ) {
+			$errors = get_settings_errors( 'jwt_auth_pro_settings' );
+			if ( ! empty( $errors ) ) {
+				return $errors;
+			}
+		}
+
+		return $GLOBALS['jmjap_test_settings_errors'] ?? array();
 	}
 }
