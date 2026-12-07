@@ -57,8 +57,8 @@ jobs:
 
       - name: Activate both plugins and request each token endpoint
         run: |
-          wp-env run tests-cli wp plugin activate juanma-jwt-auth-pro oauth-plugin
-          wp-env run tests-cli wp eval '
+          npx wp-env run tests-cli wp plugin activate juanma-jwt-auth-pro oauth-plugin
+          npx wp-env run tests-cli wp eval '
             $jwt_class = "JuanmaJwtAuthPro\\Vendor\\WPRestAuth\\AuthToolkit\\Token\\RefreshTokenManager";
             $oauth_class = "OAuth2AuthPro\\Vendor\\WPRestAuth\\AuthToolkit\\Token\\RefreshTokenManager";
             if ( ! class_exists( $jwt_class ) || ! class_exists( $oauth_class ) ) {
