@@ -42,36 +42,25 @@ class JuanMa_JWT_Auth_Pro {
 	private const REST_NAMESPACE = 'jwt/v1';
 
 	/**
-	 * Refresh token manager instance
+	 * Refresh token manager instance.
 	 *
-	 * @var \WPRestAuth\AuthToolkit\Token\RefreshTokenManager
+	 * Null until a real signing secret is configured.
+	 *
+	 * @var \WPRestAuth\AuthToolkit\Token\RefreshTokenManager|null
 	 */
-	private $refresh_token_manager;
+	private $refresh_token_manager = null;
 
 	/**
-	 * Constructor - Initialize refresh token manager
+	 * Constructor - Initialize refresh token manager.
 	 */
 	public function __construct() {
 		global $wpdb;
 
-		// Get secret but don't fail if not configured yet.
-		// Use a placeholder if not set - actual operations will check for valid secret.
-		$secret = '';
-		if ( defined( 'JMJAP_SECRET' ) ) {
-			$secret = JMJAP_SECRET;
-		} else {
-			// Try to get from database (lazy load).
-			$jwt_settings = get_option( 'jwt_auth_pro_settings', array() );
-			$secret       = $jwt_settings['secret_key'] ?? '';
+		$secret = wp_auth_jwt_configured_secret();
+		if ( '' === $secret ) {
+			return;
 		}
 
-		// If no secret found, use a placeholder to avoid fatal error.
-		// Actual JWT operations will validate the secret when needed.
-		if ( empty( $secret ) ) {
-			$secret = 'placeholder-secret-not-configured';
-		}
-
-		// Initialize refresh token manager.
 		$this->refresh_token_manager = new \WPRestAuth\AuthToolkit\Token\RefreshTokenManager(
 			$wpdb->prefix . 'jwt_refresh_tokens',
 			$secret,
@@ -145,11 +134,8 @@ class JuanMa_JWT_Auth_Pro {
 	 * @throws \Exception If JWT secret is not configured.
 	 */
 	public function generate_access_token( int $user_id, array $extra_claims = array() ): string {
-		// Get JWT settings with fallbacks.
-		// Always use direct database query for REST API requests.
-		$jwt_settings = get_option( 'jwt_auth_pro_settings', array() );
-		$secret       = defined( 'JMJAP_SECRET' ) ? JMJAP_SECRET : ( $jwt_settings['secret_key'] ?? '' );
-		$ttl          = defined( 'JMJAP_ACCESS_TTL' ) ? JMJAP_ACCESS_TTL : ( $jwt_settings['access_token_expiry'] ?? 3600 );
+		$secret = wp_auth_jwt_configured_secret();
+		$ttl    = $this->access_ttl();
 
 		if ( empty( $secret ) ) {
 			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
@@ -212,11 +198,8 @@ class JuanMa_JWT_Auth_Pro {
 		);
 		$access_token  = $this->generate_access_token( (int) $user->ID, $access_claims );
 
-		// Get JWT settings with fallbacks.
-		// Always use direct database query for REST API requests.
-		$jwt_settings = get_option( 'jwt_auth_pro_settings', array() );
-		$access_ttl   = defined( 'JMJAP_ACCESS_TTL' ) ? JMJAP_ACCESS_TTL : ( $jwt_settings['access_token_expiry'] ?? 3600 );
-		$refresh_ttl  = defined( 'JMJAP_REFRESH_TTL' ) ? JMJAP_REFRESH_TTL : ( $jwt_settings['refresh_token_expiry'] ?? 2592000 );
+		$access_ttl  = $this->access_ttl();
+		$refresh_ttl = $this->refresh_ttl();
 
 		// Generate refresh token.
 		$refresh_token   = wp_auth_jwt_generate_token( 64 );
@@ -294,7 +277,7 @@ class JuanMa_JWT_Auth_Pro {
 		// Optionally rotate refresh token for better security.
 		if ( apply_filters( 'juanma_jwt_auth_pro_rotate_refresh_token', true ) ) {
 			$new_refresh_token = wp_auth_jwt_generate_token( 64 );
-			$refresh_expires   = $now + JMJAP_REFRESH_TTL;
+			$refresh_expires   = $now + $this->refresh_ttl();
 
 			// Rotate refresh token (revoke old, create new).
 			$this->rotate_refresh_token( $refresh_token, $new_refresh_token, (int) $user->ID, $refresh_expires );
@@ -312,7 +295,7 @@ class JuanMa_JWT_Auth_Pro {
 			array(
 				'access_token' => $access_token,
 				'token_type'   => 'Bearer',
-				'expires_in'   => JMJAP_ACCESS_TTL,
+				'expires_in'   => $this->access_ttl(),
 			),
 			'Token refreshed successfully'
 		);
@@ -387,12 +370,7 @@ class JuanMa_JWT_Auth_Pro {
 	 * @return WP_User|WP_Error User object or error.
 	 */
 	public function authenticate_bearer( string $token ) {
-		// Get secret lazily - check constant first, then admin settings.
-		$secret = defined( 'JMJAP_SECRET' ) ? JMJAP_SECRET : '';
-		if ( empty( $secret ) ) {
-			$jwt_settings = get_option( 'jwt_auth_pro_settings', array() );
-			$secret       = $jwt_settings['secret_key'] ?? '';
-		}
+		$secret = wp_auth_jwt_configured_secret();
 
 		if ( empty( $secret ) ) {
 			return new WP_Error(
@@ -585,5 +563,33 @@ class JuanMa_JWT_Auth_Pro {
 			return;
 		}
 		$this->refresh_token_manager->cleanExpired();
+	}
+
+	/**
+	 * Access-token lifetime in seconds.
+	 *
+	 * JMJAP_ACCESS_TTL from wp-config.php wins. Otherwise the admin setting is used.
+	 *
+	 * @return int Lifetime in seconds.
+	 */
+	private function access_ttl(): int {
+		$settings = get_option( 'jwt_auth_pro_settings', array() );
+		$option   = is_array( $settings ) ? ( $settings['access_token_expiry'] ?? null ) : null;
+
+		return wp_auth_jwt_resolve_ttl( 'JMJAP_ACCESS_TTL', $option, 3600 );
+	}
+
+	/**
+	 * Refresh-token lifetime in seconds.
+	 *
+	 * JMJAP_REFRESH_TTL from wp-config.php wins. Otherwise the admin setting is used.
+	 *
+	 * @return int Lifetime in seconds.
+	 */
+	private function refresh_ttl(): int {
+		$settings = get_option( 'jwt_auth_pro_settings', array() );
+		$option   = is_array( $settings ) ? ( $settings['refresh_token_expiry'] ?? null ) : null;
+
+		return wp_auth_jwt_resolve_ttl( 'JMJAP_REFRESH_TTL', $option, 2592000 );
 	}
 }

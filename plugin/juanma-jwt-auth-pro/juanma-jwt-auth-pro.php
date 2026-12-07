@@ -122,26 +122,13 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	/**
 	 * Setup plugin constants.
 	 *
-	 * These constants can be defined in wp-config.php for early availability.
-	 * Admin panel settings will be used at runtime when actually needed.
+	 * JMJAP_SECRET, JMJAP_ACCESS_TTL, and JMJAP_REFRESH_TTL are honored when a
+	 * site defines them in wp-config.php. This method does not define the TTL
+	 * constants, so the admin settings apply unless wp-config set them.
 	 */
 	private function setup_constants(): void {
-		// Don't load admin settings here - use wp-config.php constants or defaults.
-		// Admin settings will be checked lazily when needed (e.g., in Auth_JWT class).
-
-		// The secret is critical and must be set either in wp-config.php or admin.
-		// We'll check for it when actually needed, not during initialization.
-		// Don't define JMJAP_SECRET here - let Auth_JWT check admin settings when needed.
-		// This avoids loading admin classes during plugin initialization.
-
-		// Set default token expiration times if not defined in wp-config.php.
-		if ( ! defined( 'JMJAP_ACCESS_TTL' ) ) {
-			define( 'JMJAP_ACCESS_TTL', 3600 ); // 1 hour default
-		}
-
-		if ( ! defined( 'JMJAP_REFRESH_TTL' ) ) {
-			define( 'JMJAP_REFRESH_TTL', 2592000 ); // 30 days default
-		}
+		// Secret and TTLs are resolved at use time. Defining the TTL constants
+		// here would hide the saved admin values for the rest of the request.
 	}
 
 	/**

@@ -381,6 +381,27 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 	}
 }
 
+if ( ! function_exists( 'add_settings_error' ) ) {
+	/**
+	 * @param string $setting Setting slug.
+	 * @param string $code    Error code.
+	 * @param string $message Error message.
+	 * @param string $type    Error type.
+	 * @return void
+	 */
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) {
+		if ( ! isset( $GLOBALS['jmjap_test_settings_errors'] ) ) {
+			$GLOBALS['jmjap_test_settings_errors'] = array();
+		}
+		$GLOBALS['jmjap_test_settings_errors'][] = array(
+			'setting' => $setting,
+			'code'    => $code,
+			'message' => $message,
+			'type'    => $type,
+		);
+	}
+}
+
 if ( ! function_exists( 'get_option' ) ) {
 	/**
 	 * @param string $option  Option name.

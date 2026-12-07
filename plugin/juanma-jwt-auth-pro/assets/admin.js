@@ -131,6 +131,39 @@ jQuery(document).ready(function($) {
     }
 
     /**
+     * Cryptographic secret from crypto.getRandomValues.
+     *
+     * Rejection sampling avoids modulo bias. Returns an empty string when
+     * Web Crypto is unavailable. There is no weaker generator fallback.
+     *
+     * @param {number} length Desired secret length.
+     * @return {string}
+     */
+    function generateSecureSecret(length) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+        const cryptoObj = window.crypto;
+        if (!cryptoObj || typeof cryptoObj.getRandomValues !== 'function') {
+            showNotice('This browser cannot generate a cryptographic secret.', 'error');
+            return '';
+        }
+
+        let secret = '';
+        const bytes = new Uint8Array(Math.max(length, 16));
+        const limit = 256 - (256 % chars.length);
+
+        while (secret.length < length) {
+            cryptoObj.getRandomValues(bytes);
+            for (let i = 0; i < bytes.length && secret.length < length; i++) {
+                if (bytes[i] < limit) {
+                    secret += chars.charAt(bytes[i] % chars.length);
+                }
+            }
+        }
+
+        return secret;
+    }
+
+    /**
      * Generate new secret key (legacy function, kept for compatibility)
      */
     function generateSecretKey(e) {
@@ -140,7 +173,10 @@ jQuery(document).ready(function($) {
             return;
         }
 
-        const secretKey = generateRandomString(64);
+        const secretKey = generateSecureSecret(64);
+        if (!secretKey) {
+            return;
+        }
         $('input[name="jwt_auth_pro_settings[secret_key]"]').val(secretKey);
         showNotice('New secret key generated. Remember to save your settings.', 'info');
     }
@@ -151,12 +187,10 @@ jQuery(document).ready(function($) {
     function generateJWTSecret(e) {
         if (e) e.preventDefault();
 
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-        let secret = '';
-        for (let i = 0; i < 64; i++) {
-            secret += chars.charAt(Math.floor(Math.random() * chars.length));
+        const secret = generateSecureSecret(64);
+        if (secret) {
+            $('#jwt_secret_key').val(secret);
         }
-        $('#jwt_secret_key').val(secret);
     }
 
     /**
@@ -280,18 +314,6 @@ jQuery(document).ready(function($) {
         setTimeout(() => {
             $notice.fadeOut(() => $notice.remove());
         }, 5000);
-    }
-
-    /**
-     * Generate random string
-     */
-    function generateRandomString(length) {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-        let result = '';
-        for (let i = 0; i < length; i++) {
-            result += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return result;
     }
 
     /**

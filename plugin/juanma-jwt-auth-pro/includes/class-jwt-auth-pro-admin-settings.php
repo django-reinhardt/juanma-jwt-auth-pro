@@ -344,11 +344,17 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 	 */
 	public function jwt_secret_key_field(): void {
 		$settings        = get_option( self::OPTION_JWT_SETTINGS, array() );
-		$database_secret = $settings['secret_key'] ?? '';
+		$database_secret = '';
+		if ( is_array( $settings ) && isset( $settings['secret_key'] ) && is_string( $settings['secret_key'] ) ) {
+			$database_secret = wp_auth_jwt_secret_for_display( $settings['secret_key'] );
+		}
 
-		// Check if JMJAP_SECRET is defined in wp-config.php.
-		$config_secret = defined( 'JMJAP_SECRET' ) ? JMJAP_SECRET : '';
-		$using_config  = ! empty( $config_secret );
+		// A wp-config constant wins. The historical placeholder is never printed.
+		$config_secret = '';
+		if ( defined( 'JMJAP_SECRET' ) && is_string( JMJAP_SECRET ) ) {
+			$config_secret = wp_auth_jwt_secret_for_display( JMJAP_SECRET );
+		}
+		$using_config = '' !== $config_secret;
 
 		// Show the active secret (config takes priority).
 		$active_secret = $using_config ? $config_secret : $database_secret;
@@ -452,20 +458,31 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 	 * @return array Sanitized values.
 	 */
 	public function sanitize_jwt_settings( $input ): array {
-		// Get existing settings to preserve them when saving other tabs.
+		// Start from the stored option so a partial save cannot drop the secret.
 		$existing = get_option( self::OPTION_JWT_SETTINGS, array() );
+		if ( ! is_array( $existing ) ) {
+			$existing = array();
+		}
 
-		// If no input or not an array (saving from a different tab), return existing.
+		if ( wp_auth_jwt_is_placeholder_secret( $existing['secret_key'] ?? null ) ) {
+			$existing['secret_key'] = '';
+		}
+
+		// Saving from a different tab submits no JWT fields.
 		if ( ! is_array( $input ) || empty( $input ) ) {
 			return $existing;
 		}
 
-		$sanitized = array();
+		$sanitized = $existing;
 
-		if ( isset( $input['secret_key'] ) ) {
-			$secret_key = sanitize_text_field( $input['secret_key'] );
-			if ( strlen( $secret_key ) < 32 ) {
-				add_settings_error( self::OPTION_JWT_SETTINGS, 'jwt_secret_key', 'JWT Secret Key must be at least 32 characters long.' );
+		if ( array_key_exists( 'secret_key', $input ) ) {
+			$secret_key = sanitize_text_field( (string) $input['secret_key'] );
+			if ( wp_auth_jwt_is_placeholder_secret( $secret_key ) || strlen( $secret_key ) < 32 ) {
+				add_settings_error(
+					self::OPTION_JWT_SETTINGS,
+					'jwt_secret_key',
+					'JWT Secret Key must be at least 32 characters long.'
+				);
 			} else {
 				$sanitized['secret_key'] = $secret_key;
 			}

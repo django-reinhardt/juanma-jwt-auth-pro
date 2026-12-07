@@ -32,13 +32,8 @@ if ( ! defined( 'JMJAP_SECRET' ) ) {
 	define( 'JMJAP_SECRET', 'test-secret-key-for-testing-purposes-only-jwt-never-use-in-production' );
 }
 
-if ( ! defined( 'JMJAP_ACCESS_TTL' ) ) {
-	define( 'JMJAP_ACCESS_TTL', 3600 );
-}
-
-if ( ! defined( 'JMJAP_REFRESH_TTL' ) ) {
-	define( 'JMJAP_REFRESH_TTL', 2592000 );
-}
+// JMJAP_ACCESS_TTL and JMJAP_REFRESH_TTL stay undefined here. They represent
+// optional wp-config.php overrides. Defining them would hide the admin TTL tests.
 
 $jmjap_plugin_files = array(
 	'includes/helpers.php',
