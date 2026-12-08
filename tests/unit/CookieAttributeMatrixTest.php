@@ -66,21 +66,23 @@ class CookieAttributeMatrixTest extends TestCase {
 		remove_all_filters( 'jwt_auth_cookie_secure' );
 		remove_all_filters( 'jwt_auth_cookie_path' );
 		remove_all_filters( 'jwt_auth_cookie_environment_defaults' );
+		remove_all_filters( 'juanma_jwt_auth_pro_trust_forwarded_https' );
+		remove_all_filters( 'juanma_jwt_auth_pro_trusted_proxies' );
 		parent::tearDown();
 	}
 
 	/**
 	 * WordPress defaults wp_get_environment_type() to production.
 	 *
-	 * Localhost must still be development when WP_ENVIRONMENT_TYPE is unset.
-	 * The toolkit returns production; the plugin must not.
+	 * Toolkit 1.3.0 ignores that implicit default, so localhost:8884 is
+	 * development for both the toolkit and this plugin.
 	 */
 	public function testUnsetEnvironmentTypeDoesNotHideLocalhost(): void {
 		$this->reset_request( 'localhost:8884', 'off' );
 
 		$this->assertSame( 'production', wp_get_environment_type() );
 		$this->assertSame(
-			'production',
+			'development',
 			\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\CookieConfig::getEnvironment()
 		);
 		$this->assertSame( 'development', JuanMa_JWT_Auth_Pro_Cookie_Config::get_environment() );
@@ -346,8 +348,8 @@ class CookieAttributeMatrixTest extends TestCase {
 					'hint'        => true,
 				),
 			),
-			'forwarded https is HTTPS' => array(
-				'proxy X-Forwarded-Proto',
+			'untrusted forwarded https stays HTTP' => array(
+				'proxy X-Forwarded-Proto without opt-in',
 				array(
 					'host'            => 'localhost',
 					'https'           => 'off',
@@ -357,9 +359,9 @@ class CookieAttributeMatrixTest extends TestCase {
 				array(
 					'environment' => 'development',
 					'samesite'    => 'Lax',
-					'secure'      => true,
+					'secure'      => false,
 					'path'        => '/',
-					'hint'        => false,
+					'hint'        => true,
 				),
 			),
 		);
@@ -541,7 +543,56 @@ class CookieAttributeMatrixTest extends TestCase {
 
 		$this->assertStringStartsWith( 'Refresh token not found', $error['message'] );
 		$this->assertStringContainsString( 'Secure', $error['hint'] );
-		$this->assertStringContainsString( 'X-Forwarded-Proto', $error['hint'] );
+		$this->assertStringContainsString( 'juanma_jwt_auth_pro_trust_forwarded_https', $error['hint'] );
+		$this->assertStringContainsString( 'missing_refresh_token', $error['message'] );
+	}
+
+	/**
+	 * Forwarded HTTPS is ignored until a site opts in or names the proxy.
+	 */
+	public function testForwardedHttpsRequiresOptInOrTrustedProxy(): void {
+		$this->reset_request( 'example.com', 'off' );
+		$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+		$_SERVER['REMOTE_ADDR']            = '10.0.0.8';
+		$this->assertFalse( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+
+		add_filter(
+			'juanma_jwt_auth_pro_trust_forwarded_https',
+			static function () {
+				return true;
+			}
+		);
+		$this->assertTrue( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+		remove_all_filters( 'juanma_jwt_auth_pro_trust_forwarded_https' );
+		$this->assertFalse( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+
+		$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'http, https';
+		$_SERVER['HTTP_X_FORWARDED_SSL']   = 'on';
+		add_filter(
+			'juanma_jwt_auth_pro_trusted_proxies',
+			static function () {
+				return array( '10.0.0.8' );
+			}
+		);
+		$this->assertTrue( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+		$this->assertFalse( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+
+		$_SERVER['HTTP_X_FORWARDED_SSL'] = 'off';
+		$_SERVER['REMOTE_ADDR']          = '10.0.0.8';
+		$this->assertFalse( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+	}
+
+	/**
+	 * An https home URL counts even when the request itself is HTTP.
+	 */
+	public function testHttpsHomeUrlCountsAsHttps(): void {
+		$this->reset_request( 'example.com', 'off' );
+		update_option( 'home', 'https://example.com' );
+		$this->assertTrue( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
+		delete_option( 'home' );
+		$this->assertFalse( JuanMa_JWT_Auth_Pro_Cookie_Config::is_https() );
 	}
 
 	/**

@@ -14,14 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - README and readme.txt now use the settings menu **Settings → JuanMa JWT Auth Pro** and the `JMJAP_SECRET`, `JMJAP_ACCESS_TTL`, and `JMJAP_REFRESH_TTL` constants.
-- Refresh cookies are never set with `SameSite=None` and without `Secure`. Browsers reject that pair, including on localhost. Development HTTP uses `SameSite=Lax` without `Secure` (another port on the same host is same-site). `SameSite=None; Secure` is used only when the request is cross-site and the site is HTTPS.
 - `POST /jwt/v1/refresh` includes a developer hint when the refresh cookie was not sent because of `Secure` on plain HTTP, a cross-site HTTP setup, or a cookie `Path` that does not cover `?rest_route=`.
 - Production cookie `Path` stays `/wp-json/` with pretty permalinks. Plain permalinks use the home path (`/`, or the subdirectory), because `/wp-json/` is not sent to `/?rest_route=`.
 - Docs now match the code: development `SameSite` is `Lax` for same-site HTTP, production `Path` is `/wp-json/`, and there is no `JWT_AUTH_DEBUG` constant (`WP_DEBUG` logs cookie decisions).
+- SameSite, Secure, and environment detection follow wp-rest-auth-toolkit 1.3.0. This plugin no longer replaces those decisions or the toolkit's registrable-domain list.
 
 ### Added
-- Site Health test and an admin notice when production or staging is served without HTTPS. `X-Forwarded-Proto: https` and an https home URL count as HTTPS. A forwarded `http` value does not downgrade `is_ssl()`.
-- When `WP_ENVIRONMENT_TYPE` is unset, localhost, `.local`, `.test`, `.localhost`, and `WP_DEBUG` still select development. WordPress 5.5+ defaults `wp_get_environment_type()` to `production`, which previously skipped that fallback. An explicit `WP_ENVIRONMENT_TYPE` (`local`, `development`, `staging`, or `production`) still wins. `local` is treated as development.
+- Site Health test and an admin notice when production or staging is served without HTTPS. An https home URL counts as HTTPS. `X-Forwarded-Proto` and `X-Forwarded-Ssl` count only when `juanma_jwt_auth_pro_trust_forwarded_https` is true or `REMOTE_ADDR` is in `juanma_jwt_auth_pro_trusted_proxies`. A forwarded `http` value does not downgrade `is_ssl()`.
 
 ## [1.2.1] - 2025-12-09
 

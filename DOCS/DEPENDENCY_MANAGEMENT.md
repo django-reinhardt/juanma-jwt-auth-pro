@@ -154,16 +154,16 @@ If you're migrating from a single composer.json setup:
 4. Run `composer install` at root, then `composer run plugin:install`
 5. Update your deployment scripts to handle dual setup
 
-## Toolkit follow-ups (wp-rest-auth-toolkit 1.2.0)
+## Toolkit 1.3.0
 
-Cookie fixes in this plugin work around `wp-rest-auth/auth-toolkit` 1.2.0 (`67c9c590`). The plugin still reads constants, filters, and saved options through that package. These belong in the toolkit so every consumer gets them:
+SameSite, Secure, and environment detection come from `wp-rest-auth/auth-toolkit` 1.3.0. The plugin reads constants, filters, and saved options through that package and does not replace its registrable-domain list.
 
-1. **`CookieConfig::validateConfig()`** treats `SameSite=None` without `Secure` as legal on localhost in development. Chrome (tested on 156) and Firefox reject that pair everywhere, including localhost. Drop the localhost exception. Never return `None` unless `secure` is true.
-2. **`CookieConfig::getEnvironmentDefaults()`** sets `SameSite=None` when the `Origin` port differs, and comments that browsers allow `None` without `Secure` on localhost. Port is not part of a site. `http://localhost:5173` and `http://localhost:8884` are same-site and should use `Lax`. Use `None` only for a cross-site request that is also HTTPS.
-3. **`CookieConfig::detectEnvironment()`** returns `wp_get_environment_type()` immediately. Since WordPress 5.5 that function defaults to `production` when `WP_ENVIRONMENT_TYPE` is unset, so the host / `WP_DEBUG` fallback underneath it never runs. Honor an explicit constant or environment variable, and run the fallback only for the implicit production default.
-4. **`CookieConfig::isSecure()` / `Cookie::isSecure()`** should treat `X-Forwarded-Proto: https` as HTTPS, and must not let a forwarded `http` downgrade `is_ssl()`.
+This plugin still adds:
 
-`Cookie::set()` also applies `wp_rest_auth_cookie_samesite` after the caller chose `Secure`. The plugin registers that filter at priority 9999 and rewrites `None` to `Lax` on non-HTTPS requests. The toolkit should enforce the pair inside `Cookie::set()` so the filter cannot split them again.
+1. The permalink cookie path (`/wp-json/` with pretty permalinks, the home path with `?rest_route=`).
+2. The `missing_refresh_token` developer hint and the Site Health HTTPS warning.
+3. An https home URL as HTTPS for that warning.
+4. Opt-in trust for `X-Forwarded-Proto` and `X-Forwarded-Ssl`, via `juanma_jwt_auth_pro_trust_forwarded_https` (default false) or `juanma_jwt_auth_pro_trusted_proxies` (default empty). A forwarded `http` value does not downgrade `is_ssl()`.
 
 ---
 

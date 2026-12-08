@@ -273,7 +273,7 @@ After 30 days, browser automatically deletes the cookie.
 
 ### How Environments Are Detected
 
-`JuanMa_JWT_Auth_Pro_Cookie_Config::get_environment()` decides the environment:
+`JuanMa_JWT_Auth_Pro_Cookie_Config::get_environment()` returns the wp-rest-auth-toolkit 1.3.0 environment:
 
 1. An explicit `WP_ENVIRONMENT_TYPE` constant or environment variable. `local` maps to development and wins even on localhost.
 2. If that is unset, WordPress 5.5+ still returns `production` from `wp_get_environment_type()`. That default is ignored. Then:

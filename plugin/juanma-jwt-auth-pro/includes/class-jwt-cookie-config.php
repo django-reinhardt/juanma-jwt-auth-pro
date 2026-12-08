@@ -2,22 +2,11 @@
 /**
  * JWT Cookie Configuration Class
  *
- * Environment-aware cookie settings for the refresh token. The shared
- * wp-rest-auth-toolkit CookieConfig still supplies constants, filters, and
- * saved options. This class corrects toolkit behavior that browsers reject:
- *
- * - SameSite=None is never emitted without Secure. Chrome rejects that pair
- *   even on localhost (SameSiteNoneInsecure).
- * - Another port on the same host is same-site, so HTTP development uses Lax.
- * - SameSite=None is selected only for a cross-site request over HTTPS.
- * - wp_get_environment_type() defaults to production on WordPress 5.5+, which
- *   made the toolkit skip localhost / .test / WP_DEBUG detection. An explicit
- *   WP_ENVIRONMENT_TYPE still wins. The bare default does not.
- *
- * Toolkit follow-up: CookieConfig::validateConfig() should drop the localhost
- * exception, and detectEnvironment() should not return before the host
- * fallback when WP_ENVIRONMENT_TYPE is unset. Cookie::set() should refuse
- * SameSite=None without Secure. See DOCS/DEPENDENCY_MANAGEMENT.md.
+ * Environment-aware cookie settings for the refresh token. SameSite, Secure,
+ * and environment detection come from wp-rest-auth-toolkit 1.3.0, including
+ * its registrable-domain list. This class adds the permalink cookie path,
+ * the refresh-token hint, the Site Health HTTPS check, and an https home URL.
+ * Forwarded HTTPS headers are ignored unless a site opts in.
  *
  * @package   JM_JWTAuthPro
  * @author    JuanMa Garrido
@@ -53,38 +42,14 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	private const CONSTANT_PREFIX = 'JWT_AUTH_COOKIE';
 
 	/**
-	 * Multi-label public suffixes treated as their own site boundary.
+	 * SameSite value after jwt_auth_cookie_samesite, before toolkit pairing.
 	 *
-	 * Not a full public-suffix list. Sibling hosts under these suffixes are
-	 * cross-site (foo.vercel.app vs bar.vercel.app). Ordinary labels use the
-	 * last two (app.example.com and api.example.com are the same site).
-	 *
-	 * @var string[]
+	 * @var string
 	 */
-	private const MULTI_LABEL_SUFFIXES = array(
-		'co.uk',
-		'org.uk',
-		'ac.uk',
-		'gov.uk',
-		'com.au',
-		'net.au',
-		'org.au',
-		'co.nz',
-		'co.jp',
-		'com.br',
-		'com.mx',
-		'github.io',
-		'vercel.app',
-		'netlify.app',
-		'pages.dev',
-		'workers.dev',
-		'azurewebsites.net',
-		'wpengine.com',
-		'kinsta.cloud',
-	);
+	private static $requested_samesite = '';
 
 	/**
-	 * Register hooks that keep browser-invalid cookie attributes from shipping.
+	 * Register the permalink-path adjustment.
 	 *
 	 * @return void
 	 */
@@ -152,15 +117,9 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	/**
 	 * Get cookie configuration for the current request.
 	 *
-	 * Priority, after this class normalizes browser rules:
-	 * 1. Constants (JWT_AUTH_COOKIE_*)
-	 * 2. Filters (jwt_auth_cookie_config / jwt_auth_cookie_{key})
-	 * 3. Saved options (admin panel)
-	 * 4. Environment defaults, corrected for WordPress's production default
-	 *
-	 * SameSite=None without Secure is rewritten even when a constant or filter
-	 * asked for it. On HTTPS the Secure flag is turned on. On HTTP SameSite
-	 * becomes Lax, which browsers will store.
+	 * SameSite, Secure, and the environment come from toolkit 1.3.0. This
+	 * method adds the permalink path and the developer hint. Constants and
+	 * jwt_auth_cookie_* filters still win inside the toolkit.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -181,9 +140,10 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	}
 
 	/**
-	 * Adjust auto-detected attributes before per-field filters run.
+	 * Set the permalink-aware cookie path before per-field filters run.
 	 *
-	 * Hooked to jwt_auth_cookie_config at priority 1.
+	 * SameSite and Secure are left to the toolkit. Hooked to
+	 * jwt_auth_cookie_config at priority 1.
 	 *
 	 * @param mixed $config Configuration from the toolkit.
 	 * @return array<string, mixed>
@@ -193,66 +153,22 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 			$config = array();
 		}
 
-		$environment           = self::get_environment();
-		$config['environment'] = $environment;
 		$auto_detect           = ! empty( $config['auto_detect'] );
 		$config['auto_detect'] = $auto_detect;
-
-		if ( ! $auto_detect ) {
+		if ( ! $auto_detect || self::is_field_locked( 'path' ) ) {
 			return $config;
 		}
 
-		$attributes = array(
-			'samesite' => self::auto_samesite( $environment ),
-			'secure'   => self::auto_secure( $environment ),
-			'path'     => self::auto_path( $environment ),
-		);
-
+		$environment = isset( $config['environment'] ) ? (string) $config['environment'] : self::get_environment();
+		$path        = self::auto_path( $environment );
 		if ( function_exists( 'apply_filters' ) ) {
-			$filtered = apply_filters( 'jwt_auth_cookie_environment_defaults', $attributes, $environment );
-			if ( is_array( $filtered ) ) {
-				$attributes = $filtered;
+			$filtered = apply_filters( 'jwt_auth_cookie_environment_defaults', array( 'path' => $path ), $environment );
+			if ( is_array( $filtered ) && isset( $filtered['path'] ) && is_string( $filtered['path'] ) ) {
+				$path = $filtered['path'];
 			}
 		}
-
-		$reserved = array(
-			'environment'         => true,
-			'auto_detect'         => true,
-			'developer_hint'      => true,
-			'https'               => true,
-			'cross_site'          => true,
-			'samesite_downgraded' => true,
-		);
-
-		foreach ( $attributes as $key => $value ) {
-			if ( ! is_string( $key ) || isset( $reserved[ $key ] ) ) {
-				continue;
-			}
-			if ( self::is_field_locked( $key ) ) {
-				continue;
-			}
-			$config[ $key ] = $value;
-		}
-
+		$config['path'] = $path;
 		return $config;
-	}
-
-	/**
-	 * Last-line guard for the toolkit cookie writer.
-	 *
-	 * Cookie::set() applies wp_rest_auth_cookie_samesite after the plugin has
-	 * already paired SameSite with Secure. On plain HTTP, None is coerced to
-	 * Lax so the Set-Cookie header stays storeable.
-	 *
-	 * @param mixed $samesite Proposed SameSite value.
-	 * @return string
-	 */
-	public static function guard_toolkit_samesite( $samesite ): string {
-		$samesite = is_string( $samesite ) ? $samesite : 'Lax';
-		if ( 'None' === $samesite && ! self::is_https() ) {
-			return 'Lax';
-		}
-		return $samesite;
 	}
 
 	/**
@@ -306,23 +222,23 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	/**
 	 * Get the current environment type.
 	 *
-	 * Explicit WP_ENVIRONMENT_TYPE (constant or environment variable) wins.
-	 * `local` is reported as `development`. When that value is unset, WordPress
-	 * still returns `production` from wp_get_environment_type(); that default
-	 * is ignored so localhost, .local, .test, .localhost, and WP_DEBUG can
-	 * select development.
+	 * Environment from toolkit 1.3.0.
+	 *
+	 * An explicit WP_ENVIRONMENT_TYPE wins. When it is unset, the toolkit
+	 * does not treat WordPress's implicit production default as a choice, so
+	 * localhost and WP_DEBUG can still select development.
 	 *
 	 * @return string development, staging, or production.
 	 */
 	public static function get_environment(): string {
-		$explicit = self::explicit_environment_type();
-		if ( 'local' === $explicit || 'development' === $explicit ) {
+		$environment = CookieConfig::getEnvironment();
+		if ( 'local' === $environment ) {
 			return 'development';
 		}
-		if ( 'staging' === $explicit || 'production' === $explicit ) {
-			return $explicit;
+		if ( in_array( $environment, array( 'development', 'staging', 'production' ), true ) ) {
+			return $environment;
 		}
-		return self::detect_from_host();
+		return 'production';
 	}
 
 	/**
@@ -349,15 +265,17 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	 * @return void
 	 */
 	public static function clear_cache(): void {
+		self::$requested_samesite = '';
 		CookieConfig::clearCache();
 	}
 
 	/**
 	 * Whether the current request should be treated as HTTPS.
 	 *
-	 * WordPress is_ssl() is false behind many TLS-terminating proxies.
-	 * X-Forwarded-Proto and an https home URL upgrade the result. A forwarded
-	 * http value never downgrades a request WordPress already considers HTTPS.
+	 * WordPress is_ssl() wins. An https home URL also counts. X-Forwarded-Proto and
+	 * X-Forwarded-Ssl are ignored unless juanma_jwt_auth_pro_trust_forwarded_https
+	 * is true or REMOTE_ADDR is in juanma_jwt_auth_pro_trusted_proxies.
+	 * A forwarded http value never downgrades is_ssl().
 	 *
 	 * @return bool
 	 */
@@ -365,26 +283,27 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		if ( function_exists( 'is_ssl' ) && is_ssl() ) {
 			return true;
 		}
-		if ( self::forwarded_proto_is_https() ) {
-			return true;
-		}
 		if ( self::configured_site_is_https() ) {
 			return true;
 		}
-		$https = strtolower( self::server_value( 'HTTPS' ) );
-		if ( '' !== $https && 'off' !== $https ) {
+		if ( self::trusted_forwarded_https() ) {
 			return true;
 		}
-		// Match is_ssl(): a port of 443 counts only when HTTPS is unset.
+		if ( function_exists( 'is_ssl' ) ) {
+			return false;
+		}
+		$https = strtolower( self::server_value( 'HTTPS' ) );
+		if ( '' !== $https && 'off' !== $https && '0' !== $https ) {
+			return true;
+		}
 		return '' === $https && '443' === self::server_value( 'SERVER_PORT' );
 	}
 
 	/**
 	 * Whether the Origin header is a different schemeful site than this site.
 	 *
-	 * Ports are ignored. http://localhost:5173 and http://localhost:8884 are
-	 * the same site. https://app.example.com and https://api.example.com are
-	 * the same site. A missing Origin is treated as same-site.
+	 * Used for the refresh hint only. Cookie SameSite comes from the toolkit
+	 * suffix list. Ports are ignored. A missing Origin is treated as same-site.
 	 *
 	 * @return bool
 	 */
@@ -476,7 +395,7 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 			return array(
 				'status'  => 'critical',
 				'label'   => __( 'JWT refresh cookies are dropped on plain HTTP', 'juanma-jwt-auth-pro' ),
-				'message' => __( 'Staging and production mark the refresh cookie Secure. Browsers drop that cookie on plain HTTP, so login can succeed and POST /jwt/v1/refresh then returns missing_refresh_token. Serve WordPress over HTTPS. If a reverse proxy terminates TLS, send X-Forwarded-Proto: https or set $_SERVER[\'HTTPS\'] to on.', 'juanma-jwt-auth-pro' ),
+				'message' => __( 'Staging and production mark the refresh cookie Secure. Browsers drop that cookie on plain HTTP, so login can succeed and POST /jwt/v1/refresh then returns missing_refresh_token. Serve WordPress over HTTPS, or set HTTPS on at the server. Forwarded HTTPS headers are ignored until juanma_jwt_auth_pro_trust_forwarded_https is true or the proxy address is listed in juanma_jwt_auth_pro_trusted_proxies.', 'juanma-jwt-auth-pro' ),
 			);
 		}
 
@@ -494,36 +413,25 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	 * @return array<string, mixed>
 	 */
 	private static function finalize_config( array $config ): array {
-		$samesite   = isset( $config['samesite'] ) && is_string( $config['samesite'] ) ? $config['samesite'] : 'Lax';
-		$secure     = self::bool_value( $config['secure'] ?? false );
-		$downgraded = false;
-
-		// None is illegal without HTTPS. The toolkit may already have forced
-		// Secure=true because it still treats the WordPress default environment
-		// as production; that cookie is dropped on plain HTTP. Development
-		// falls back to Lax without Secure so same-site HTTP keeps working.
-		if ( 'None' === $samesite && ! self::is_https() ) {
-			$samesite    = 'Lax';
-			$downgraded  = true;
-			$environment = isset( $config['environment'] ) ? (string) $config['environment'] : self::get_environment();
-			if ( 'development' === $environment && ! self::is_field_locked( 'secure' ) ) {
-				$secure = false;
-			}
-		} else {
-			$normalized = self::normalize_samesite_secure( $samesite, $secure );
-			$samesite   = $normalized['samesite'];
-			$secure     = $normalized['secure'];
-			$downgraded = $normalized['downgraded'];
-		}
-
-		$config['samesite']            = $samesite;
-		$config['secure']              = $secure;
-		$config['samesite_downgraded'] = $downgraded;
+		$samesite                      = isset( $config['samesite'] ) ? (string) $config['samesite'] : '';
 		$config['https']               = self::is_https();
 		$config['cross_site']          = self::is_cross_site_request();
+		$config['samesite_downgraded'] = 'None' === self::$requested_samesite && 'None' !== $samesite;
 		$config['developer_hint']      = self::build_developer_hint( $config );
-
 		return $config;
+	}
+
+	/**
+	 * Remember the SameSite value the toolkit is about to pair.
+	 *
+	 * Does not change the attribute. The toolkit rejects None without Secure.
+	 *
+	 * @param mixed $samesite Proposed SameSite value.
+	 * @return mixed
+	 */
+	public static function note_requested_samesite( $samesite ) {
+		self::$requested_samesite = is_string( $samesite ) ? $samesite : '';
+		return $samesite;
 	}
 
 	/**
@@ -541,7 +449,7 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		$path     = isset( $config['path'] ) ? (string) $config['path'] : '/';
 
 		if ( ! $https && $secure ) {
-			$hints[] = 'The refresh cookie is marked Secure, so browsers drop it on plain HTTP and /jwt/v1/refresh returns missing_refresh_token. Serve this site over HTTPS. Behind a TLS-terminating proxy, send X-Forwarded-Proto: https or set $_SERVER[\'HTTPS\'] to on.';
+			$hints[] = 'The refresh cookie is marked Secure, so browsers drop it on plain HTTP and /jwt/v1/refresh returns missing_refresh_token. Serve this site over HTTPS. Forwarded HTTPS headers are ignored until the juanma_jwt_auth_pro_trust_forwarded_https filter returns true or REMOTE_ADDR is in juanma_jwt_auth_pro_trusted_proxies.';
 		} elseif ( ! $https && $cross ) {
 			$hints[] = 'This request is cross-site and the site is HTTP. Browsers reject SameSite=None without Secure, so a cross-site refresh cookie cannot be stored. Use HTTPS, or serve the SPA from the same site. Another port on the same host is same-site and works with SameSite=Lax.';
 		} elseif ( ! $https && ! empty( $config['samesite_downgraded'] ) ) {
@@ -557,39 +465,6 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		}
 
 		return implode( ' ', $hints );
-	}
-
-	/**
-	 * SameSite value for auto-detect mode.
-	 *
-	 * @param string $environment development, staging, or production.
-	 * @return string
-	 */
-	private static function auto_samesite( string $environment ): string {
-		if ( self::is_cross_site_request() && self::is_https() ) {
-			return 'None';
-		}
-		if ( 'production' === $environment ) {
-			return 'Strict';
-		}
-		return 'Lax';
-	}
-
-	/**
-	 * Secure flag for auto-detect mode.
-	 *
-	 * Development follows the real scheme so HTTP localhost works. Staging and
-	 * production stay Secure so a public HTTP site fails visibly instead of
-	 * looking configured.
-	 *
-	 * @param string $environment development, staging, or production.
-	 * @return bool
-	 */
-	private static function auto_secure( string $environment ): bool {
-		if ( 'development' === $environment ) {
-			return self::is_https();
-		}
-		return true;
 	}
 
 	/**
@@ -682,71 +557,6 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 			return '/' . trim( $prefix, '/' ) . '/';
 		}
 		return $base . trim( $prefix, '/' ) . '/';
-	}
-
-	/**
-	 * Explicit WP_ENVIRONMENT_TYPE, or an empty string when it was not set.
-	 *
-	 * The WordPress default of production is not explicit.
-	 *
-	 * @return string
-	 */
-	private static function explicit_environment_type(): string {
-		$value = '';
-		if ( function_exists( 'getenv' ) ) {
-			$env = getenv( 'WP_ENVIRONMENT_TYPE' );
-			if ( is_string( $env ) && '' !== $env ) {
-				$value = $env;
-			}
-		}
-		if ( defined( 'WP_ENVIRONMENT_TYPE' ) && is_string( WP_ENVIRONMENT_TYPE ) && '' !== WP_ENVIRONMENT_TYPE ) {
-			$value = WP_ENVIRONMENT_TYPE;
-		}
-		$value   = strtolower( trim( $value ) );
-		$allowed = array( 'local', 'development', 'staging', 'production' );
-		if ( ! in_array( $value, $allowed, true ) ) {
-			return '';
-		}
-		return $value;
-	}
-
-	/**
-	 * Host and WP_DEBUG detection used when WP_ENVIRONMENT_TYPE is unset.
-	 *
-	 * @return string
-	 */
-	private static function detect_from_host(): string {
-		$host = self::request_host();
-		if (
-			in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true )
-			|| self::host_ends_with( $host, '.local' )
-			|| self::host_ends_with( $host, '.test' )
-			|| self::host_ends_with( $host, '.localhost' )
-			|| ( defined( 'WP_DEBUG' ) && WP_DEBUG )
-		) {
-			return 'development';
-		}
-		if (
-			'' !== $host
-			&& (
-				false !== strpos( $host, 'staging' )
-				|| false !== strpos( $host, 'dev' )
-				|| false !== strpos( $host, 'test' )
-			)
-		) {
-			return 'staging';
-		}
-		return 'production';
-	}
-
-	/**
-	 * Hostname from HTTP_HOST, without a port.
-	 *
-	 * @return string
-	 */
-	private static function request_host(): string {
-		$parts = self::request_host_parts();
-		return $parts['host'];
 	}
 
 	/**
@@ -903,25 +713,7 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		if ( $count < 2 ) {
 			return $host;
 		}
-		$suffix = $labels[ $count - 2 ] . '.' . $labels[ $count - 1 ];
-		if ( in_array( $suffix, self::MULTI_LABEL_SUFFIXES, true ) && $count >= 3 ) {
-			return $labels[ $count - 3 ] . '.' . $suffix;
-		}
-		return $suffix;
-	}
-
-	/**
-	 * Case-sensitive suffix test that requires a leading dot in $suffix.
-	 *
-	 * @param string $host   Hostname.
-	 * @param string $suffix Suffix including the dot, such as .test.
-	 * @return bool
-	 */
-	private static function host_ends_with( string $host, string $suffix ): bool {
-		if ( '' === $host || strlen( $host ) < strlen( $suffix ) ) {
-			return false;
-		}
-		return substr( $host, -strlen( $suffix ) ) === $suffix;
+		return $labels[ $count - 2 ] . '.' . $labels[ $count - 1 ];
 	}
 
 	/**
@@ -947,6 +739,55 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * Forwarded HTTPS counts only for an opted-in site or a trusted proxy.
+	 *
+	 * @return bool
+	 */
+	private static function trusted_forwarded_https(): bool {
+		if ( ! self::forwarded_proto_is_https() ) {
+			return false;
+		}
+		if ( self::trust_forwarded_https() ) {
+			return true;
+		}
+		return self::remote_addr_is_trusted_proxy();
+	}
+
+	/**
+	 * Opt-in for trusting X-Forwarded-Proto and X-Forwarded-Ssl from any client.
+	 *
+	 * @return bool
+	 */
+	private static function trust_forwarded_https(): bool {
+		if ( ! function_exists( 'apply_filters' ) ) {
+			return false;
+		}
+		return (bool) apply_filters( 'juanma_jwt_auth_pro_trust_forwarded_https', false );
+	}
+
+	/**
+	 * Whether REMOTE_ADDR is in the filterable trusted-proxy list.
+	 *
+	 * @return bool
+	 */
+	private static function remote_addr_is_trusted_proxy(): bool {
+		$remote = strtolower( self::server_value( 'REMOTE_ADDR' ) );
+		if ( '' === $remote || ! function_exists( 'apply_filters' ) ) {
+			return false;
+		}
+		$trusted = apply_filters( 'juanma_jwt_auth_pro_trusted_proxies', array() );
+		if ( ! is_array( $trusted ) ) {
+			return false;
+		}
+		foreach ( $trusted as $proxy ) {
+			if ( is_string( $proxy ) && strtolower( trim( $proxy ) ) === $remote ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -1002,25 +843,6 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 	}
 
 	/**
-	 * Cast cookie flags that may arrive as strings from saved options.
-	 *
-	 * @param mixed $value Raw value.
-	 * @return bool
-	 */
-	private static function bool_value( $value ): bool {
-		if ( is_bool( $value ) ) {
-			return $value;
-		}
-		if ( is_numeric( $value ) ) {
-			return (bool) $value;
-		}
-		if ( is_string( $value ) ) {
-			return in_array( strtolower( trim( $value ) ), array( '1', 'true', 'yes', 'on' ), true );
-		}
-		return false;
-	}
-
-	/**
 	 * Add a trailing slash without doubling it.
 	 *
 	 * @param string $path Path.
@@ -1043,9 +865,9 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		if ( ! self::hook_has( 'jwt_auth_cookie_config', $callback ) ) {
 			add_filter( 'jwt_auth_cookie_config', $callback, 1 );
 		}
-		$guard = array( __CLASS__, 'guard_toolkit_samesite' );
-		if ( ! self::hook_has( 'wp_rest_auth_cookie_samesite', $guard ) ) {
-			add_filter( 'wp_rest_auth_cookie_samesite', $guard, 9999 );
+		$note = array( __CLASS__, 'note_requested_samesite' );
+		if ( ! self::hook_has( 'jwt_auth_cookie_samesite', $note ) ) {
+			add_filter( 'jwt_auth_cookie_samesite', $note, 9999 );
 		}
 	}
 

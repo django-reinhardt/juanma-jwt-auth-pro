@@ -155,10 +155,10 @@ add_filter('jwt_auth_cookie_environment_defaults', function($defaults, $environm
 
 ## Environment Detection
 
-The plugin detects the environment in this order:
+wp-rest-auth-toolkit 1.3.0 detects the environment in this order. This plugin uses that result.
 
 1. **Explicit `WP_ENVIRONMENT_TYPE`** (constant or environment variable). `local` is treated as development. This wins over the host, including on localhost.
-2. **Host and debug fallback**, used when that value is unset. WordPress 5.5+ still returns `production` from `wp_get_environment_type()` in that case; the plugin does not treat that default as an explicit choice.
+2. **Host and debug fallback**, used when that value is unset. WordPress 5.5+ still returns `production` from `wp_get_environment_type()` in that case; the toolkit does not treat that default as an explicit choice.
    - Development: `localhost`, `127.0.0.1`, `::1`, `*.local`, `*.test`, `*.localhost`, or `WP_DEBUG`
    - Staging: host contains `staging`, `dev`, or `test`
    - Production: everything else

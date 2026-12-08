@@ -38,7 +38,7 @@ When using cookies cross-site:
 - Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
 
 Notes:
-- Do not use `*` for `Access-Control-Allow-Origin` when `Allow-Credentials` is `true`.
+- Allowed origins follow the toolkit rules in the section below. A bare `*` is ignored.
 - Ensure OPTIONS preflight is handled and returns the same headers.
 
 ## Cookie attributes

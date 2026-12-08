@@ -175,7 +175,7 @@ Returning `None` while the site is HTTP is coerced to `Lax`. On HTTPS, `None` is
 
 ### Environment Detection
 
-The plugin detects the environment in this order:
+wp-rest-auth-toolkit 1.3.0 detects the environment in this order:
 
 1. An explicit `WP_ENVIRONMENT_TYPE` constant or environment variable (`local` is development). This wins even on localhost.
 2. Otherwise the WordPress 5.5+ default of `production` from `wp_get_environment_type()` is ignored, and:
@@ -194,7 +194,7 @@ Cookie, refresh-token, and CORS failures are collected in [TROUBLESHOOTING.md](T
 **Important**: These development settings are **NOT suitable for production**!
 
 In production:
-- Always use HTTPS. Plain HTTP keeps `Secure`, so browsers drop the cookie. Site Health reports this. A TLS proxy must send `X-Forwarded-Proto: https`.
+- Always use HTTPS. Plain HTTP keeps `Secure`, so browsers drop the cookie. Site Health reports this. An https home URL counts. Forwarded HTTPS headers count only when `juanma_jwt_auth_pro_trust_forwarded_https` returns true or the proxy is listed in `juanma_jwt_auth_pro_trusted_proxies`.
 - Same-site frontends get `SameSite=Strict` and `Secure`. Cross-site HTTPS frontends get `SameSite=None` and `Secure`.
 - Pretty permalinks use cookie `Path=/wp-json/`. Plain permalinks use `/`.
 - Restrict CORS origins to the real frontend domains. Consider a reverse proxy instead of cross-site cookies.
