@@ -118,6 +118,7 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 * Bearer tokens that are not this plugin's JWT are left for other authentication plugins.
 * Token lifetimes saved in Settings are honored. `JMJAP_ACCESS_TTL` and `JMJAP_REFRESH_TTL` in `wp-config.php` still take priority.
 * SameSite and Secure follow wp-rest-auth-toolkit 1.3.0. Development HTTP uses `SameSite=Lax`. `SameSite=None; Secure` is used only for cross-site HTTPS. The plugin no longer overrides those decisions.
+* CORS follows wp-rest-auth-toolkit 1.3.0. Core `rest_send_cors_headers` is removed, so any Origin is no longer reflected with credentials. `Access-Control-Allow-Origin` and credentials are sent only for origins in CORS Allowed Origins (`jwt_auth_pro_general_settings[cors_allowed_origins]`). An empty list denies cross-origin requests. A bare `*` is ignored. A `*` inside a host matches exactly one DNS label. Scheme and port must match exactly. A front end on another origin must be added to that list after updating, or the browser blocks the request.
 * Site Health and an admin notice warn when production or staging is not HTTPS. `POST /jwt/v1/refresh` explains a missing cookie when the browser would have dropped it. Forwarded HTTPS headers count only when the site opts in.
 * Production cookie path is `/wp-json/` with pretty permalinks, and `/` with plain permalinks.
 * Tested up to WordPress 7.2.
@@ -136,7 +137,7 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 == Upgrade Notice ==
 
 = 1.3.0 =
-Changing a password now revokes that user's refresh sessions. Saved token lifetimes in Settings apply. Refresh cookies follow toolkit 1.3.0: development HTTP uses SameSite=Lax, and SameSite=None requires HTTPS. Production or staging without HTTPS shows a warning.
+Changing a password now revokes that user's refresh sessions. Saved token lifetimes in Settings apply. Refresh cookies follow toolkit 1.3.0: development HTTP uses SameSite=Lax, and SameSite=None requires HTTPS. Production or staging without HTTPS shows a warning. Cross-origin requests need the front end's origin in CORS Allowed Origins. An empty list denies them. A bare asterisk is ignored. An asterisk inside a host matches exactly one DNS label, and the scheme and port must match exactly.
 
 == Security ==
 
