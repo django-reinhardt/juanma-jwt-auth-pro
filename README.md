@@ -1,8 +1,29 @@
 # JuanMa JWT Auth Pro
 
-[![Unit Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml) [![Plugin Check](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml) [![Integration Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml) [![Behat Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/behat-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/behat-tests.yml) [![PHPCS](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpcs.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpcs.yml) [![PHPStan](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpstan.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpstan.yml)
+<!-- version-badges: requires=6.2 tested=7.1 php=7.4 -->
+[![WordPress](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fwordpress-minimum.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml)
+[![tested up to](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fwordpress-tested.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml)
+[![PHP](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fphp.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml)
+[![WordPress trunk](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjuanma-wp%2Fjuanma-jwt-auth-pro%2Fbadges%2Fwordpress-trunk.json)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml)
 
-[![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html) [![WordPress 5.6–7.1](https://img.shields.io/badge/WordPress-5.6%E2%80%937.1-blue.svg)](https://wordpress.org) [![PHP >=7.4](https://img.shields.io/badge/PHP-%3E%3D7.4-blue.svg)](https://www.php.net/)
+[![Unit Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/unit-tests.yml)
+[![Integration Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/integration-tests.yml)
+[![Behat Tests](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/behat-tests.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/behat-tests.yml)
+[![PHPCS](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpcs.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpcs.yml)
+[![PHPStan](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpstan.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/phpstan.yml)
+[![Plugin Check](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml)
+[![GitHub release](https://img.shields.io/github/v/release/juanma-wp/juanma-jwt-auth-pro)](https://github.com/juanma-wp/juanma-jwt-auth-pro/releases/latest)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL--2.0--or--later-blue)](https://www.gnu.org/licenses/gpl-2.0.html)
+
+<!--
+Playground badge stays commented out until a stable built-zip URL exists.
+The blueprint at .wordpress-org/blueprints/blueprint.json installs the plugin
+from the main branch subdirectory, which works before Strauss. After Strauss
+merges, that checkout has no vendor-prefixed/ and the blueprint must point at
+a release asset or other built zip. Then uncomment:
+
+[![Try it in Playground](https://img.shields.io/badge/Try%20it%20in%20Playground-3858e9?logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/juanma-wp/juanma-jwt-auth-pro/main/.wordpress-org/blueprints/blueprint.json)
+-->
 
 Modern JWT authentication with short-lived access tokens and HTTP-only refresh tokens (with rotation) for the WordPress REST API. Built for SPAs, mobile apps and headless WordPress.
 
@@ -75,7 +96,7 @@ Cookie attributes (SameSite/Secure/path) and CORS origins are covered in the doc
 
 ## Requirements
 
-- WordPress 5.6+ (tested up to 7.1)
+- WordPress 6.2+ (tested up to 7.1)
 - PHP 7.4+
 - HTTPS in production (required for cross-origin refresh-token cookies)
 
