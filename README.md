@@ -55,7 +55,8 @@ Modern JWT authentication with short-lived access tokens and HTTP-only refresh t
      credentials: 'include', // store the refresh-token cookie
      body: JSON.stringify({ username, password }),
    });
-   const { access_token } = await res.json();
+   const { data } = await res.json();
+   const { access_token } = data;
 
    await fetch('/wp-json/wp/v2/posts', {
      headers: { Authorization: `Bearer ${access_token}` },

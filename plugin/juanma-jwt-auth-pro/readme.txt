@@ -9,52 +9,50 @@ Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Modern JWT authentication with refresh tokens - built for SPAs and mobile apps with enterprise-grade security.
+JWT authentication for the WordPress REST API, with short-lived access tokens and refresh tokens in HTTP-only cookies. For headless sites and apps.
 
 == Description ==
 
-Unlike basic JWT plugins that use **single long-lived tokens**, JWT Auth Pro implements **modern OAuth 2.0 security best practices** with short-lived access tokens and secure refresh tokens.
+**JuanMa JWT Auth Pro** lets a front end or app that runs outside WordPress (a headless or decoupled site, a single-page app or a mobile app) log users in with their WordPress username and password, and then call the WordPress REST API as that user.
 
-= Why JWT Auth Pro? =
+It keeps that login both secure and convenient: the token your app sends with each request expires quickly, while a second token, kept out of reach of JavaScript, lets the user stay logged in without typing the password again.
 
-**The Problem with Basic JWT Plugins:**
-* Long-lived tokens (24h+) = Higher security risk
-* No refresh mechanism = Tokens live until expiry
-* XSS vulnerable = Tokens stored in localStorage
-* No revocation = Can't invalidate compromised tokens
+= How it works =
 
-**JWT Auth Pro Solution:**
-* Short-lived access tokens (1h default) = Minimal attack window
-* Secure refresh tokens = HTTP-only cookies, XSS protected
-* Automatic token rotation = Fresh tokens on each refresh
-* Complete session control = Revoke any user session instantly
+* Your app sends the user's username and password to the login endpoint.
+* The plugin returns a short-lived **access token** (a JWT, 1 hour by default). Your app sends it with each REST API request in the `Authorization: Bearer <access_token>` header.
+* At the same time, the plugin stores a longer-lived **refresh token** (30 days by default) in an **HTTP-only cookie**, which JavaScript cannot read.
+* When the access token expires, your app calls the refresh endpoint. The browser sends the cookie, and the plugin returns a new access token. The refresh token is replaced with a new one each time (**rotation**).
+* On logout, the refresh token is revoked and the cookie is deleted, so that session can no longer be refreshed.
 
-= Features =
+= Quick start =
 
-* **Simple JWT Authentication** - Clean, stateless token-based auth
-* **HTTPOnly Refresh Tokens** - Secure refresh tokens in HTTP-only cookies
-* **Token Rotation** - Automatic refresh token rotation for enhanced security
-* **CORS Support** - Proper cross-origin request handling
-* **Clean Admin Interface** - Simple configuration in WordPress admin
-* **Developer Friendly** - Clear endpoints and documentation
+1. Install and activate the plugin.
+2. Set a secret key used to sign the tokens, either in `wp-config.php`:
 
-= Security Comparison =
+    `define( 'JMJAP_SECRET', 'replace-with-a-long-random-secret' );`
 
-![Security Comparison](https://raw.githubusercontent.com/juanma-wp/juanma-jwt-auth-pro/main/assets/docs/security-comparison.png)
+    or in **Settings → JuanMa JWT Auth Pro**, where you can generate one.
+3. Call the endpoints from your app. Use `credentials: 'include'` in `fetch` so the browser stores and sends the refresh-token cookie.
 
-= Perfect for: =
+* `POST /wp-json/jwt/v1/token`: log in with `username` and `password`. Returns an access token and sets the refresh-token cookie.
+* `POST /wp-json/jwt/v1/refresh`: get a new access token using the refresh-token cookie.
+* `GET /wp-json/jwt/v1/verify`: check the access token and get the current user's info.
+* `POST /wp-json/jwt/v1/logout`: revoke the refresh token and delete the cookie.
 
-* Single Page Applications (React, Vue, Angular)
-* Mobile Applications (iOS, Android)
-* API Integrations (Third-party services)
-* Headless WordPress (Decoupled architecture)
+The plugin's settings page also has an **API Documentation** tab with the full API reference.
 
-= API Endpoints =
+= Key features =
 
-* `POST /wp-json/jwt/v1/token` - Login and get access token
-* `POST /wp-json/jwt/v1/refresh` - Refresh access token
-* `GET /wp-json/jwt/v1/verify` - Verify token and get user info
-* `POST /wp-json/jwt/v1/logout` - Logout and revoke refresh token
+* Short-lived access tokens and refresh tokens in HTTP-only cookies
+* Automatic refresh token rotation
+* Configurable token lifetimes, in the settings page or with the `JMJAP_ACCESS_TTL` and `JMJAP_REFRESH_TTL` constants in `wp-config.php`
+* CORS settings with a list of allowed origins, for front ends on another domain
+* Sessions stored in the database, with the IP address and user agent of each login
+
+= Links =
+
+* Source code and documentation: [github.com/juanma-wp/juanma-jwt-auth-pro](https://github.com/juanma-wp/juanma-jwt-auth-pro)
 
 == Installation ==
 
