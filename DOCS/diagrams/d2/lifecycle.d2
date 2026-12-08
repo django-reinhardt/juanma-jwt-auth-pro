@@ -1,0 +1,49 @@
+...@style.d2
+
+direction: right
+
+client: Client { class: client }
+plugin: JuanMa_JWT_Auth_Pro { class: plugin }
+db: "{prefix}jwt_refresh_tokens" { class: database; shape: cylinder }
+note: Start { class: toolkit }
+
+client -> plugin
+plugin -> db
+
+steps: {
+  1: {
+    note.label: "1. Login\nPOST /jwt/v1/token"
+    note.class: client
+  }
+  2: {
+    note.label: "2. Issued\nHS256 JWT and HttpOnly cookie"
+    note.class: plugin
+    plugin -> client: wp_jwt_refresh_token
+  }
+  3: {
+    note.label: "3. Authenticated request\nAuthorization Bearer"
+    note.class: client
+    client -> plugin: Bearer access JWT
+  }
+  4: {
+    note.label: "4. Access token reaches exp"
+    note.class: secret
+  }
+  5: {
+    note.label: "5. POST /jwt/v1/refresh\nold row revoked, new cookie"
+    note.class: plugin
+    plugin -> db: rotate
+  }
+  6: {
+    note.label: "6. Reuse the old refresh cookie\n401 invalid_refresh_token"
+    note.class: secret
+  }
+  7: {
+    note.label: "7. Admin revoke\nrefresh fails, access JWT valid until exp"
+    note.class: database
+  }
+  8: {
+    note.label: "8. POST /jwt/v1/logout\ncookie cleared, 200"
+    note.class: plugin
+  }
+}

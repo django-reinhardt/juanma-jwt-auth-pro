@@ -6,6 +6,7 @@
 /bin
 /build
 /DOCS
+/docs-animation
 *.md
 .DS_Store
 .editorconfig

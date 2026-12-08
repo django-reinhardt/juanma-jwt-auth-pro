@@ -1,0 +1,34 @@
+...@style.d2
+
+direction: down
+
+screen: {
+  label: "Settings, Sessions tab\nmanage_options"
+  class: plugin
+}
+profile: {
+  label: "Profile\nowner or edit_users"
+  class: plugin
+}
+rest: {
+  label: "DELETE /jwt/v1/sessions\nand /sessions/id"
+  class: client
+}
+password: {
+  label: "wp_set_password\nfilter defaults to true"
+  class: secret
+}
+rows: {
+  label: "is_revoked = 1\njwt rows only"
+  class: database
+}
+access: {
+  label: "Issued access JWT\nstays valid until exp"
+  class: toolkit
+}
+
+screen -> rows
+profile -> rows
+rest -> rows
+password -> rows: password filter
+rows -> access: does not revoke it

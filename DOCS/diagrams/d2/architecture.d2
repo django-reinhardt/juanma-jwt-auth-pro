@@ -1,0 +1,48 @@
+...@style.d2
+
+direction: down
+
+client: Client {
+  class: client
+  explanation: |md
+    Authorization: Bearer access JWT
+    Cookie: wp_jwt_refresh_token
+  |
+}
+api: REST namespace jwt/v1 {
+  class: client
+  token: POST /token { class: client }
+  refresh: POST /refresh { class: client }
+  logout: POST /logout { class: client }
+  verify: GET /verify { class: client }
+  sessions: /sessions { class: client }
+}
+plugin: JuanMa_JWT_Auth_Pro_Plugin {
+  class: plugin
+  auth: JuanMa_JWT_Auth_Pro { class: plugin }
+  sessions: JuanMa_JWT_Sessions { class: plugin }
+}
+toolkit: Strauss prefix JuanmaJwtAuthPro Vendor {
+  class: toolkit
+  bearer: BearerToken { class: toolkit }
+  peek: JwtStructure { class: toolkit }
+  encoder: Encoder { class: toolkit }
+  manager: RefreshTokenManager { class: toolkit }
+}
+db: "{prefix}jwt_refresh_tokens" {
+  class: database
+  shape: cylinder
+}
+secret: JMJAP_SECRET {
+  class: secret
+}
+
+client -> api -> plugin -> toolkit
+toolkit -> db: hash, not the raw token
+toolkit -> secret: sign and verify HS256
+oauth: OAuth2 Auth Pro {
+  class: secret
+}
+client -> oauth: other Bearer tokens pass through {
+  style.stroke-dash: 4
+}

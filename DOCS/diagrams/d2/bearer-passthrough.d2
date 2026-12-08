@@ -1,0 +1,31 @@
+...@style.d2
+
+direction: down
+
+hook: {
+  label: "1. rest_authentication_errors\npriority 20"
+  class: plugin
+}
+header: {
+  label: "2. BearerToken extract"
+  class: client
+}
+peek: {
+  label: "3. JwtStructure peek\nHS256, typ JWT or absent\niss wp-rest-auth-jwt"
+  class: toolkit
+}
+own: {
+  label: "4. authenticate_bearer"
+  class: plugin
+}
+user: {
+  label: "5. wp_set_current_user\nreturn true"
+  class: plugin
+}
+foreign: {
+  label: "Not this plugin's token\nreturn the result unchanged"
+  class: secret
+}
+
+hook -> header -> peek -> own -> user
+peek -> foreign: otherwise { style.stroke-dash: 4 }

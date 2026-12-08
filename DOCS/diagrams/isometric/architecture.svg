@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1192" height="814" viewBox="0 0 1192.3 813.6">
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g transform="translate(116.0 111.2)">
+    <path d="M-80.0 46.2 L-80.0 -21.0 L0.0 -67.2 L0.0 0.0 Z" fill="#a5d8ff" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M116.4 67.2 L116.4 -0.0 L36.4 46.2 L36.4 113.4 Z" fill="#74c0fc" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M0.0 -67.2 L116.4 -0.0 L36.4 46.2 L-80.0 -21.0 Z" fill="#d0ebff" stroke="#1c2b33" stroke-width="1.2"/><text x="18.2" y="139.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#1c2b33"><tspan x="18.2" dy="0">Browser and SPA</tspan></text>
+<path d="M145.5 159.6 L145.5 84.0 L225.5 37.8 L225.5 113.4 Z" fill="#a5d8ff" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M341.9 180.6 L341.9 105.0 L261.9 151.2 L261.9 226.8 Z" fill="#4dabf7" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M225.5 37.8 L341.9 105.0 L261.9 151.2 L145.5 84.0 Z" fill="#d0ebff" stroke="#1c2b33" stroke-width="1.2"/><text x="243.7" y="252.8" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#1c2b33"><tspan x="243.7" dy="0">REST jwt/v1</tspan></text>
+<path d="M371.0 273.0 L371.0 180.6 L451.0 134.4 L451.0 226.8 Z" fill="#ffec99" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M574.7 298.2 L574.7 205.8 L494.7 252.0 L494.7 344.4 Z" fill="#ffd43b" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M451.0 134.4 L574.7 205.8 L494.7 252.0 L371.0 180.6 Z" fill="#fff3bf" stroke="#1c2b33" stroke-width="1.2"/><text x="472.8" y="370.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#1c2b33"><tspan x="472.8" dy="0">JWT Auth Pro</tspan></text>
+<path d="M603.8 390.6 L603.8 289.8 L683.8 243.6 L683.8 344.4 Z" fill="#b2f2bb" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M814.8 420.0 L814.8 319.2 L734.7 365.4 L734.7 466.2 Z" fill="#8ce99a" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M683.8 243.6 L814.8 319.2 L734.7 365.4 L603.8 289.8 Z" fill="#d3f9d8" stroke="#1c2b33" stroke-width="1.2"/><text x="709.3" y="492.2" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#1c2b33"><tspan x="709.3" dy="0">Prefixed toolkit</tspan></text>
+<path d="M843.9 571.2 L843.9 512.4 L923.9 466.2 L923.9 525.0 Z" fill="#e9ecef" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M1040.3 592.2 L1040.3 533.4 L960.2 579.6 L960.2 638.4 Z" fill="#dee2e6" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M923.9 466.2 L1040.3 533.4 L960.2 579.6 L843.9 512.4 Z" fill="#f1f3f5" stroke="#1c2b33" stroke-width="1.2"/><text x="942.1" y="664.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#1c2b33"><tspan x="942.1" dy="0">jwt_refresh_tokens</tspan></text>
+<path d="M174.6 420.0 L174.6 357.0 L254.6 310.8 L254.6 373.8 Z" fill="#ffd8a8" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M378.3 445.2 L378.3 382.2 L298.3 428.4 L298.3 491.4 Z" fill="#ffc078" stroke="#1c2b33" stroke-width="1.2"/>
+<path d="M254.6 310.8 L378.3 382.2 L298.3 428.4 L174.6 357.0 Z" fill="#ffe8cc" stroke="#1c2b33" stroke-width="1.2"/><text x="276.4" y="517.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#1c2b33"><tspan x="276.4" dy="0">OAuth2 Auth Pro</tspan></text>
+  </g>
+</svg>
