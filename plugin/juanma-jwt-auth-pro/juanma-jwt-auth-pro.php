@@ -183,11 +183,11 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	/**
 	 * Initialize CORS support using Cors from auth-toolkit.
 	 *
-	 * Uses the clean Cors implementation that properly handles:
-	 * - Origin validation
-	 * - Preflight OPTIONS requests
-	 * - Header management
-	 * - Pattern matching for origins
+	 * The toolkit is the REST CORS authority: it removes core's
+	 * rest_send_cors_headers callback and sends credentialed headers only
+	 * for an allowlisted origin. An empty list denies cross-origin
+	 * requests. A bare "*" is ignored. A "*" matches one DNS label, and
+	 * the scheme and port must match exactly.
 	 */
 	private function init_cors(): void {
 		// Get CORS settings directly from database (lazy loading).
