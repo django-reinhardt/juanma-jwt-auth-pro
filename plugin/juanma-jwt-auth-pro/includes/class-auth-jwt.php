@@ -364,6 +364,28 @@ class JuanMa_JWT_Auth_Pro {
 	}
 
 	/**
+	 * Whether the token is structurally one this plugin issued.
+	 *
+	 * The signature is not checked here. A matching issuer with a bad
+	 * signature is still this plugin's token, and authentication rejects it.
+	 *
+	 * @param string $token Compact JWT.
+	 * @return bool
+	 */
+	public function is_plugin_access_token( string $token ): bool {
+		$peek = \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\JWT\JwtStructure::peek( $token );
+		if ( ! is_array( $peek ) ) {
+			return false;
+		}
+
+		$alg = isset( $peek['header']['alg'] ) ? (string) $peek['header']['alg'] : '';
+		$typ = isset( $peek['header']['typ'] ) ? (string) $peek['header']['typ'] : 'JWT';
+		$iss = isset( $peek['payload']['iss'] ) ? (string) $peek['payload']['iss'] : '';
+
+		return 'HS256' === $alg && 'JWT' === $typ && self::ISSUER === $iss;
+	}
+
+	/**
 	 * Authenticate using a bearer token.
 	 *
 	 * @param string $token The JWT token.
