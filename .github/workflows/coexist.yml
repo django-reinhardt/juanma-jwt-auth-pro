@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 env:
-  # Temporary: the OAuth bearer-passthrough branch. Switch back to main after both PRs merge.
-  COEXIST_OAUTH_REF: cursor/bearer-passthrough-27a6
+  # OAuth bearer passthrough is on main.
+  COEXIST_OAUTH_REF: main
 
 jobs:
   coexist:
