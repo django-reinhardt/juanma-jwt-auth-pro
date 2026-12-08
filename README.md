@@ -90,6 +90,7 @@ Cookie attributes (SameSite/Secure/path) and CORS origins are covered in the doc
 
 ## Documentation
 
+- [Authentication diagrams](DOCS/diagrams.md) — login, refresh, Bearer passthrough, revocation
 - [Development guide (wp-env, tests, linting)](DOCS/DEVELOPMENT.md)
 - [Cookie configuration](DOCS/cookie-configuration.md) · [CORS and cookies](DOCS/cors-and-cookies.md)
 - [Troubleshooting](DOCS/TROUBLESHOOTING.md)
