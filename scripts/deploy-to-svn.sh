@@ -91,6 +91,32 @@ if [ ! -z "$DELETED_FILES" ]; then
     echo "Removed deleted files from SVN"
 fi
 
+# WordPress.org serves assets using svn:mime-type. Without it, images are
+# stored as application/octet-stream and download when clicked.
+# Run after svn add so new files are versioned. Skip types that are absent
+# so `set -e` does not fail on an empty match.
+if [ -d assets ]; then
+    set_svn_image_mime() {
+        local mime="$1"
+        shift
+        local -a files=()
+        local pattern file
+        for pattern in "$@"; do
+            while IFS= read -r -d '' file; do
+                files+=("$file")
+            done < <(find assets -type f -name "$pattern" -print0)
+        done
+        if [ ${#files[@]} -gt 0 ]; then
+            svn propset svn:mime-type "$mime" "${files[@]}"
+        fi
+    }
+
+    set_svn_image_mime "image/png" "*.png"
+    set_svn_image_mime "image/jpeg" "*.jpg" "*.jpeg"
+    set_svn_image_mime "image/gif" "*.gif"
+    set_svn_image_mime "image/svg+xml" "*.svg"
+fi
+
 echo -e "\n${GREEN}Step 5: Review changes...${NC}"
 svn status
 
