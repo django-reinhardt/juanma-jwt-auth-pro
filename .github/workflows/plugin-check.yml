@@ -40,4 +40,4 @@ jobs:
         ignore-warnings: ''
         ignore-errors: ''
         include-experimental: ''
-        wp-version: 'latest'
+        wp-version: '7.1.5'

@@ -12,9 +12,35 @@ permissions:
 
 jobs:
   integration-tests:
-    name: Integration tests (wp-env + Docker)
+    name: "Integration (${{ matrix.role }}: ${{ matrix.name }})"
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: latest
+            name: WordPress 7.1.5
+            core: https://wordpress.org/wordpress-7.1.5.zip
+            php: ""
+            plugins: ""
+            experimental: false
+            check_debug: true
+          - role: trunk
+            name: WordPress trunk
+            core: https://wordpress.org/nightly-builds/wordpress-latest.zip
+            php: ""
+            plugins: ""
+            experimental: true
+            check_debug: true
+          - role: minimum
+            name: WordPress 6.2.8
+            core: https://wordpress.org/wordpress-6.2.8.zip
+            php: ""
+            plugins: '["./plugin/juanma-jwt-auth-pro"]'
+            experimental: false
+            check_debug: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,18 +61,38 @@ jobs:
       - name: Install Node dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Install PHP dependencies
-        uses: php-actions/composer@v6
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          php_version: '8.1'
-          version: 2
-          args: --no-interaction --prefer-dist
+          php-version: '8.1'
+          tools: composer:v2
+
+      # The toolkit is a public GitHub VCS package. Prefer HTTPS so a runner
+      # without an SSH key does not fail the clone.
+      - name: Prefer HTTPS for GitHub Composer clones
+        run: git config --global url."https://github.com/".insteadOf "git@github.com:"
+
+      - name: Install PHP dependencies
+        run: |
+          composer install --prefer-dist --no-progress --no-interaction
+          composer install --no-dev --prefer-dist --no-progress --no-interaction --working-dir=plugin/juanma-jwt-auth-pro
+
+      - name: Select WordPress core
+        env:
+          WP_ENV_CORE: ${{ matrix.core }}
+          WP_ENV_PHP: ${{ matrix.php }}
+          WP_ENV_PLUGINS: ${{ matrix.plugins }}
+        run: sh bin/select-wp-core.sh
 
       - name: Start wp-env
         run: npm run env:start
 
-      - name: Run full test suite via wp-env
-        run: npm test
+      - name: Run integration tests
+        run: npm run test:integration
+
+      - name: Fail on plugin PHP deprecations and notices
+        if: matrix.check_debug
+        run: sh bin/check-plugin-debug-log.sh juanma-jwt-auth-pro
 
       - name: Stop wp-env
         if: always()
