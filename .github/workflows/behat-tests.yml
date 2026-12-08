@@ -12,9 +12,29 @@ permissions:
 
 jobs:
   behat-tests:
-    name: Behat E2E tests (wp-env + Docker)
+    name: Behat (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: WordPress 7.1.5
+            core: https://wordpress.org/wordpress-7.1.5.zip
+            php: ""
+            experimental: false
+            check_debug: true
+          - name: WordPress trunk
+            core: https://wordpress.org/nightly-builds/wordpress-latest.zip
+            php: ""
+            experimental: true
+            check_debug: true
+          - name: WordPress 5.6.14
+            core: https://wordpress.org/wordpress-5.6.14.zip
+            php: "7.4"
+            experimental: false
+            check_debug: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,16 +62,26 @@ jobs:
           version: 2
           args: --no-interaction --prefer-dist
 
+      - name: Select WordPress core
+        env:
+          WP_ENV_CORE: ${{ matrix.core }}
+          WP_ENV_PHP: ${{ matrix.php }}
+        run: sh bin/select-wp-core.sh
+
       - name: Start wp-env
         run: npm run env:start
 
       - name: Wait for WordPress to be ready
         run: |
-          timeout 120 bash -c 'until curl -s http://localhost:8891 > /dev/null; do sleep 2; done'
+          timeout 180 bash -c 'until curl -sf http://localhost:8891 > /dev/null; do sleep 2; done'
           echo "WordPress is ready!"
 
       - name: Run Behat tests
         run: npm run test:behat
+
+      - name: Fail on plugin PHP deprecations and notices
+        if: matrix.check_debug
+        run: sh bin/check-plugin-debug-log.sh juanma-jwt-auth-pro
 
       - name: Stop wp-env
         if: always()
