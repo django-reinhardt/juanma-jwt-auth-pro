@@ -20,10 +20,16 @@ if ( file_exists( $composer_autoloader ) ) {
 	require_once $composer_autoloader;
 }
 
-// Load plugin Composer autoloader to find wp-rest-auth-toolkit classes
-$plugin_autoloader = dirname( __DIR__ ) . '/plugin/juanma-jwt-auth-pro/vendor/autoload.php';
-if ( file_exists( $plugin_autoloader ) ) {
-	require_once $plugin_autoloader;
+// Prefer the Strauss build so PHPStan sees the prefixed toolkit classes.
+$plugin_autoloader_candidates = array(
+	dirname( __DIR__ ) . '/plugin/juanma-jwt-auth-pro/vendor-prefixed/autoload.php',
+	dirname( __DIR__ ) . '/plugin/juanma-jwt-auth-pro/vendor/autoload.php',
+);
+foreach ( $plugin_autoloader_candidates as $plugin_autoloader ) {
+	if ( is_readable( $plugin_autoloader ) ) {
+		require_once $plugin_autoloader;
+		break;
+	}
 }
 
 // Only define essential constants that PHPStan actually needs

@@ -62,8 +62,13 @@ if ( ! function_exists( 'jmjap_tests_paths' ) ) {
 			}
 		}
 
-		$plugin_autoload_path = $plugin_dir . '/vendor/autoload.php';
-		$plugin_autoload      = is_readable( $plugin_autoload_path ) ? $plugin_autoload_path : null;
+		$plugin_autoload = null;
+		foreach ( array( $plugin_dir . '/vendor-prefixed/autoload.php', $plugin_dir . '/vendor/autoload.php' ) as $candidate ) {
+			if ( is_readable( $candidate ) ) {
+				$plugin_autoload = $candidate;
+				break;
+			}
+		}
 
 		$polyfills = null;
 		foreach ( array(

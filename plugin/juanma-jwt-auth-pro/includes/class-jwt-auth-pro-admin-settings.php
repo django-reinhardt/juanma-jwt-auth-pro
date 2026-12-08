@@ -22,7 +22,7 @@
 
 namespace JM_JWTAuthPro;
 
-use WPRestAuth\AuthToolkit\Admin\BaseAdminSettings;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Admin\BaseAdminSettings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
