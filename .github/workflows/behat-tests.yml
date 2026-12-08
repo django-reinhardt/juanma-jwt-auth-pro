@@ -61,12 +61,19 @@ jobs:
       - name: Install Node dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Install PHP dependencies
-        uses: php-actions/composer@v6
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          php_version: '8.1'
-          version: 2
-          args: --no-interaction --prefer-dist
+          php-version: '8.1'
+          tools: composer:v2
+
+      - name: Prefer HTTPS for GitHub Composer clones
+        run: git config --global url."https://github.com/".insteadOf "git@github.com:"
+
+      - name: Install PHP dependencies
+        run: |
+          composer install --prefer-dist --no-progress --no-interaction
+          composer install --no-dev --prefer-dist --no-progress --no-interaction --working-dir=plugin/juanma-jwt-auth-pro
 
       - name: Select WordPress core
         env:

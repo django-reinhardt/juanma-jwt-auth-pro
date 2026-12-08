@@ -73,7 +73,9 @@ jobs:
         run: git config --global url."https://github.com/".insteadOf "git@github.com:"
 
       - name: Install PHP dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+        run: |
+          composer install --prefer-dist --no-progress --no-interaction
+          composer install --no-dev --prefer-dist --no-progress --no-interaction --working-dir=plugin/juanma-jwt-auth-pro
 
       - name: Select WordPress core
         env:
