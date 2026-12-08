@@ -1,568 +1,211 @@
-# RFC 9700 Compliance - OAuth 2.0 Security Best Current Practice
+# RFC 9700 and this plugin
 
-JWT Auth Pro implements the **IETF RFC 9700 (Best Current Practice for OAuth 2.0 Security)** - the latest and most comprehensive OAuth 2.0 security standard published in January 2025.
+[RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) is the Best Current Practice for OAuth 2.0 security (January 2025). It updates the threat model and advice in [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749), [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750), and [RFC 6819](https://www.rfc-editor.org/rfc/rfc6819). It is guidance for deployments. This plugin follows some of those recommendations, as the checklist at the end records, and leaves the others unimplemented.
 
-## 📋 Overview
+JuanMa JWT Auth Pro is a first-party login for WordPress apps (a headless site, SPA, or mobile app that belongs to the same site). It is not a general-purpose OAuth authorization server. The notes below describe where the code on `main` follows RFC 9700, where it only partly follows a recommendation, and where it does not. Release 1.2.1 does not include the session-administration and password-change behavior; that code is on `main` and ships in the next release.
 
-[RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700) represents the **current best practices** for OAuth 2.0 security, updating and extending the security guidance from RFC 6749, RFC 6750, and RFC 6819. This standard incorporates practical security experiences and covers new threats relevant to modern OAuth 2.0 deployments.
+## Login is the resource owner password credentials grant
 
-**RFC 9700 Purpose**: *"This document describes best current security practice for OAuth 2.0. It updates and extends the threat model and security advice given in RFC 6749, RFC 6750, and RFC 6819 to incorporate practical experiences gathered since OAuth 2.0 was published and covers new threats relevant due to the broader application of OAuth 2.0."*
+`POST /wp-json/jwt/v1/token` takes `username` and `password` and calls `wp_authenticate()`. That is the resource owner password credentials grant from RFC 6749.
 
-## 🔐 Core RFC 9700 Compliance Areas
+RFC 9700 [§2.4](https://www.rfc-editor.org/rfc/rfc9700#section-2.4) says this grant **MUST NOT** be used. It exposes the resource owner's credentials to the client, widens the places those credentials can leak, and does not fit multi-step or WebAuthn sign-in.
 
-### 1. Refresh Token Protection (Section 4.14)
+This plugin keeps the grant on purpose. The client is a first-party WordPress app signing in to its own site, and the WordPress username and password are the account that app already uses. That is a deliberate trade-off against §2.4, not an implementation of the authorization code grant. There is no client registration, no authorization endpoint, and no PKCE.
 
-**RFC 9700 Requirement**: *"Authorization servers MUST utilize one of these methods to detect refresh token replay by malicious actors for public clients: sender-constrained refresh tokens OR refresh token rotation."*
+## Access tokens
 
-**Our Implementation** ✅:
+`JuanMa_JWT_Auth_Pro::generate_access_token()` issues an HS256 JWT (HMAC-SHA256) signed with the configured secret (`JMJAP_SECRET` in `wp-config.php`, otherwise the secret saved in settings). The payload is:
+
+| Claim | Value |
+| --- | --- |
+| `iss` | `wp-rest-auth-jwt` (`JuanMa_JWT_Auth_Pro::ISSUER`) |
+| `sub` | User ID, as a string |
+| `iat`, `exp` | Issued-at and expiry, Unix time |
+| `jti` | Random string, 16 bytes from `wp_auth_jwt_generate_token()` |
+| `roles` | Added by login and refresh: `array_values( $user->roles )` |
+
+Bearer authentication (`maybe_auth_bearer()` then `authenticate_bearer()`) accepts a token when all of the following hold:
+
+- Header `alg` is `HS256` and `typ` is `JWT` (a missing `typ` is treated as `JWT`).
+- `iss` is `wp-rest-auth-jwt`.
+- The HMAC matches and `exp` is still in the future.
+- `sub` is the ID of an existing user.
+
+The request then runs as that WordPress user, with that user's capabilities. The `roles` claim is not read during authentication, and it does not reduce what the user can do.
+
+Default lifetime is 3600 seconds (one hour). `JMJAP_ACCESS_TTL` in `wp-config.php` wins over the **Access token expiry** setting (`jwt_auth_pro_settings['access_token_expiry']`). A missing or non-positive value falls back to 3600 seconds. See `wp_auth_jwt_resolve_ttl()`.
+
+RFC 9700 [§4.14](https://www.rfc-editor.org/rfc/rfc9700#section-4.14) describes refresh tokens as a way to issue access tokens with a short lifetime and a reduced scope. The one-hour default is this plugin's short lifetime. Reduced scope is not implemented; see the limitations below.
+
+RFC 9700 [§2.2.1](https://www.rfc-editor.org/rfc/rfc9700#section-2.2.1) and [§4.10.1](https://www.rfc-editor.org/rfc/rfc9700#section-4.10.1) recommend sender-constrained access tokens (mutual TLS or DPoP) so a stolen access token cannot be replayed by another sender. This plugin does not do that. A bearer who has the JWT can use it until `exp`.
+
+## Refresh tokens and rotation
+
+Login stores an opaque refresh token (64 random bytes) and sets the HTTP cookie `wp_jwt_refresh_token` (`JuanMa_JWT_Auth_Pro::REFRESH_COOKIE_NAME`). The database stores an HMAC-SHA256 of the token, not the raw value, in `{prefix}jwt_refresh_tokens` with `token_type = 'jwt'`.
+
+`POST /wp-json/jwt/v1/refresh` reads that cookie and, when the filter allows it, rotates the token:
 
 ```php
-// Automatic refresh token rotation - class-auth-jwt.php:247-263
-if ( apply_filters( 'wp_auth_jwt_rotate_refresh_token', true ) ) {
+if ( apply_filters( 'juanma_jwt_auth_pro_rotate_refresh_token', true ) ) {
     $new_refresh_token = wp_auth_jwt_generate_token( 64 );
-    $refresh_expires   = $now + JWT_AUTH_REFRESH_TTL;
-
-    // Update refresh token with rotation
-    $this->update_refresh_token( $token_data['id'], $new_refresh_token, $refresh_expires );
-
-    // Set new refresh token cookie
+    $refresh_expires   = $now + $this->refresh_ttl();
+    $this->rotate_refresh_token( $refresh_token, $new_refresh_token, (int) $user->ID, $refresh_expires );
     wp_auth_jwt_set_cookie(
         self::REFRESH_COOKIE_NAME,
         $new_refresh_token,
-        $refresh_expires,
-        self::COOKIE_PATH,
-        true, // HTTPOnly
-        true  // Secure
+        $refresh_expires
     );
 }
 ```
 
-**Database-Backed Tracking**:
-```php
-// Complete token lifecycle management - class-auth-jwt.php:381-411
-$result = $wpdb->insert(
-    $wpdb->prefix . 'jwt_refresh_tokens',
-    array(
-        'user_id'    => $user_id,
-        'token_hash' => wp_auth_jwt_hash_token( $refresh_token, JMJAP_SECRET ),
-        'expires_at' => $expires_at,
-        'issued_at'  => time(),
-        'created_at' => time(),
-        'is_revoked' => 0,               // ← RFC 9700 revocation support
-        'token_type' => 'jwt',
-        'user_agent' => wp_auth_jwt_get_user_agent(),  // ← Security metadata
-        'ip_address' => wp_auth_jwt_get_ip_address(),  // ← Security metadata
-    )
-);
-```
+The filter name is `juanma_jwt_auth_pro_rotate_refresh_token`. Returning false keeps the same refresh token and still issues a new access token. The default is `true`.
 
-**Features**:
-- ✅ **Token Rotation**: Fresh tokens on each refresh
-- ✅ **Replay Detection**: Database tracking prevents reuse
-- ✅ **Security Metadata**: IP and User Agent logging
+Rotation marks the presented row `is_revoked = 1` and inserts a new row. Validation of a later refresh requires a matching hash, `expires_at` in the future, `is_revoked = 0`, and `token_type = 'jwt'`. That query is not cached. A refresh token that rotation has already invalidated therefore fails with `invalid_refresh_token` (HTTP 401), the same error used for an unknown or expired token.
 
-### 2. Short-Lived Access Tokens (Section 2.2.1)
+The table has no family or grant identifier linking a revoked token to the replacement rotation just stored. Presenting the invalidated token does not revoke the currently active token of that chain. RFC 9700 [§2.2.2](https://www.rfc-editor.org/rfc/rfc9700#section-2.2.2) and [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) tell a public client to use sender-constrained refresh tokens or rotation, and they describe rotation as retaining enough information that presentation of an invalidated refresh token causes the authorization server to revoke the active refresh token. This plugin implements rotation and rejects the reused value. It does not revoke the active replacement. Sender-constraining (mutual TLS or DPoP) is not implemented either.
 
-**RFC 9700 Requirement**: *"Authorization and resource servers SHOULD use mechanisms for sender-constraining access tokens to prevent misuse of stolen and leaked access tokens."*
+Default refresh lifetime is 2592000 seconds (30 days), from `JMJAP_REFRESH_TTL` or the **Refresh token expiry** setting (`refresh_token_expiry`), with the same precedence as the access TTL. Each rotation sets `expires_at` to the time of that refresh plus the TTL. There is no last-used column, so there is no separate inactivity timer. [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) says refresh tokens SHOULD expire after a period of client inactivity; the absolute `expires_at` is the only expiry.
 
-**Our Implementation** ✅:
+[§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) also says issued refresh tokens MUST be bound to the scope and resource servers the resource owner consented to. This plugin does not issue scopes or an audience, and a refresh token is not bound to either.
 
-```php
-// Short-lived access tokens (1 hour default) - class-auth-jwt.php:125-138
-public function generate_access_token( int $user_id, array $extra_claims = array() ): string {
-    $now    = time();
-    $claims = array(
-        'iss' => self::ISSUER,
-        'sub' => (string) $user_id,
-        'iat' => $now,
-        'exp' => $now + JWT_AUTH_ACCESS_TTL,  // ← 3600 seconds = 1 hour
-        'jti' => wp_auth_jwt_generate_token( 16 ),  // ← Unique identifier
-    );
-    
-    if ( ! empty( $extra_claims ) ) {
-        $claims = array_merge( $claims, $extra_claims );  // ← Role-based claims
-    }
-    
-    return wp_auth_jwt_encode( $claims, JMJAP_SECRET );
-}
-```
+## Refresh-token cookie
 
-**Configuration**:
-```php
-// Configurable short lifetimes - wp-config.php
-define('JWT_AUTH_ACCESS_TTL', 3600);      // 1 hour (vs 24h+ in basic plugins)
-define('JWT_AUTH_REFRESH_TTL', 2592000);  // 30 days
-```
+The refresh token is set with `wp_auth_jwt_set_cookie()`, which takes attributes from `JuanMa_JWT_Auth_Pro_Cookie_Config::get_config()`. With auto-detection left on, the toolkit defaults are:
 
-**Features**:
-- ✅ **Short Expiry**: 1-hour access tokens minimize exposure
-- ✅ **Unique JTI**: Prevents token replay attacks
-- ✅ **Cryptographic Security**: HMAC-SHA256 signing
+| Environment | `Secure` | `SameSite` | `Path` |
+| --- | --- | --- | --- |
+| Production | `true` | `Strict` | `/wp-json/` |
+| Staging | `true` | `Lax` | `/` |
+| Development | Follows HTTPS | `None` when `Origin` differs in scheme, host, or port and the site is a loopback host or the request is HTTPS; otherwise `Lax` | `/` |
 
-### 3. Secure Cookie Storage (Section 2.6)
+`HttpOnly` defaults to `true`. The cookie name used by login, refresh, and logout is `wp_jwt_refresh_token`.
 
-**RFC 9700 Requirement**: *"Authorization responses MUST NOT be transmitted over unencrypted network connections. Use HTTPOnly cookies with Secure and SameSite attributes."*
+Resolution order inside the toolkit, later steps overriding earlier ones:
 
-**Our Implementation** ✅:
+1. Base defaults (`HttpOnly` true, `Secure` true, `SameSite` `Lax`, path `/`, empty domain).
+2. The environment row above, when auto-detect is on.
+3. The saved option `jwt_auth_cookie_config`.
+4. `JWT_AUTH_COOKIE_*` constants (`JWT_AUTH_COOKIE_SECURE`, `JWT_AUTH_COOKIE_SAMESITE`, `JWT_AUTH_COOKIE_PATH`, `JWT_AUTH_COOKIE_DOMAIN`, `JWT_AUTH_COOKIE_HTTPONLY`, `JWT_AUTH_COOKIE_LIFETIME`, `JWT_AUTH_COOKIE_AUTO_DETECT`, and the matching `ENABLED` / `NAME` constants).
+5. Filters `jwt_auth_cookie_config` and `jwt_auth_cookie_{field}`.
 
-```php
-// Secure cookie implementation - helpers.php:184-216
-function wp_auth_jwt_set_cookie(
-    string $name,
-    string $value,
-    int $expires,
-    string $path = '/',
-    bool $httponly = true,  // ← RFC 9700 required
-    ?bool $secure = null
-): bool {
-    $secure   = $secure ?? is_ssl();  // ← HTTPS enforcement
-    $samesite = apply_filters( 'wp_auth_jwt_cookie_samesite', 'Strict' );
+`wp_auth_jwt_set_cookie()` then applies `juanma_jwt_auth_pro_cookie_samesite` to the `SameSite` value. `SameSite=None` forces `Secure`, except on localhost in development.
 
-    if ( PHP_VERSION_ID >= 70300 ) {
-        return setcookie(
-            $name,
-            $value,
-            array(
-                'expires'  => $expires,
-                'path'     => $path,
-                'domain'   => '',
-                'secure'   => $secure,    // ← Secure flag for HTTPS
-                'httponly' => $httponly,  // ← XSS protection
-                'samesite' => $samesite,  // ← CSRF protection
-            )
-        );
-    }
+These attributes keep the refresh token out of JavaScript when `HttpOnly` stays on, and they keep the browser from sending it on plain HTTP when `Secure` is on. The REST routes themselves do not refuse a non-TLS request. RFC 9700 [§2.6](https://www.rfc-editor.org/rfc/rfc9700#section-2.6) is about authorization-server metadata, end-to-end TLS to the resource server, and authorization **responses** (redirect URIs). It does not specify this cookie. This plugin does not issue OAuth authorization responses.
 
-    return setcookie( $name, $value, $expires, $path . '; SameSite=' . $samesite, '', $secure, $httponly );
-}
-```
+## Logout
 
-**Features**:
-- ✅ **HTTPOnly**: JavaScript cannot access refresh tokens
-- ✅ **Secure Flag**: HTTPS-only transmission
-- ✅ **SameSite**: CSRF attack prevention
-- ✅ **Domain Security**: Proper domain scoping
+`POST /wp-json/jwt/v1/logout` reads `wp_jwt_refresh_token`, marks that row `is_revoked = 1` when the cookie is present, and deletes the cookie. The response is the JSON success body `Logout successful`. An access token that was already issued stays valid until `exp`. Logout does not require a client id or any other client authentication; possession of the cookie is enough, and the route's permission callback allows anonymous requests.
 
-### 4. Token Revocation Capabilities (Section 4.14.2)
+RFC 9700 [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) says an authorization server MAY revoke refresh tokens on logout at the authorization server. Logout does that for the one refresh token in the cookie.
 
-**RFC 9700 Requirement**: *"Authorization servers MAY revoke refresh tokens automatically in case of a security event, such as password change, logout at the authorization server."*
+Details of how `/logout` differs from an [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009) revocation endpoint are in [RFC-7009-COMPLIANCE.md](RFC-7009-COMPLIANCE.md).
 
-**Our Implementation** ✅:
+## Password change and session revocation (since next release)
+
+Release 1.2.1 can revoke the refresh token presented to `/logout`, and it exposes `revoke_refresh_token()` and `revoke_user_token()` for a single stored row. It has no sessions screen and no password-change hook.
+
+On `main`, for the next release, `JuanMa_JWT_Sessions` adds:
+
+- **Settings → JuanMa JWT Auth Pro → Sessions** (`manage_options`): list active refresh sessions (user, created time, expiry, IP, user agent) and revoke one session, every session for a user, or a bulk selection. Last use is not stored.
+- Profile and user-edit screens, so the account owner can revoke their own sessions. `edit_users` can revoke another user's sessions.
+- `GET` and `DELETE /wp-json/jwt/v1/sessions`, and `DELETE /wp-json/jwt/v1/sessions/<id>`.
+- `wp_set_password` → `revoke_on_password_change()`, which revokes every refresh session for that user unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false. The filter receives `( $revoke, $user_id )` and defaults to true.
+
+Revoking a session sets that refresh row to `is_revoked = 1`. The next `POST /jwt/v1/refresh` for that cookie returns 401. Access tokens already issued stay valid until they expire. [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) lists password change as one security event on which the server MAY revoke refresh tokens. That hook is part of the next release, not of 1.2.1.
+
+## Stored session metadata
+
+Each refresh-token row can store `user_agent` and `ip_address`, captured when the row is inserted, plus `issued_at` and `created_at`. The columns are for the session list and for operators inspecting the table. The plugin does not score them or block a login from them.
+
+## Expired-row cleanup
+
+`JuanMa_JWT_Auth_Pro::clean_expired_tokens()` deletes rows whose `expires_at` is more than seven days in the past (`RefreshTokenManager::cleanExpired()`). Nothing in the plugin calls that method on a schedule. Deactivation and uninstall call `wp_clear_scheduled_hook( 'jwt_auth_pro_clean_expired_tokens' )`, and no code registers that hook or calls `wp_schedule_event()` for it. Expired and revoked rows stay in the table until something else deletes them.
+
+## Not implemented / limitations
+
+- **§2.4 resource owner password credentials.** Login is that grant, kept as a first-party trade-off. See above.
+- **§2.2.1 / §4.10.1 sender-constrained access tokens.** No mutual TLS and no DPoP. Access tokens are bearer JWTs until `exp`.
+- **§2.2.2 / §4.14.2 refresh-token replay.** Rotation (on by default) invalidates the presented refresh token and rejects it later. The active replacement is not revoked, and there is no family id to find it. Refresh tokens are not sender-constrained.
+- **§2.3 privilege and audience restriction.** No `aud` claim is issued, and bearer authentication does not check an audience. No `scope` and no `resource` parameter. The `roles` claim is informational. `jti` is written into the access token and authentication ignores it, so it does not detect replay.
+- **§2.5 client authentication.** No client credentials on token, refresh, or logout.
+- **§4.14.2 scope binding and inactivity.** Refresh tokens are not bound to a scope or resource server. Expiry is the absolute TTL (reset when rotation issues a new token), not a separate inactivity window.
+- **Access-token revocation.** Refresh-token revocation does not invalidate JWTs that were already issued.
+- **Cleanup.** `clean_expired_tokens()` is not scheduled.
+- **§2.6.** No authorization-server metadata document, and no OAuth redirect response to protect. Cookie flags are configuration, not a §2.6 control. [§4.5](https://www.rfc-editor.org/rfc/rfc9700#section-4.5) is authorization-code injection; this plugin has no authorization code.
+
+## Recommendation checklist
+
+| RFC 9700 | Recommendation | This plugin |
+| --- | --- | --- |
+| §2.2.1, §4.10.1 | Sender-constrain access tokens | Not implemented. Short-lived bearer JWT. |
+| §2.2.2, §4.14.2 | Sender-constrain refresh tokens, or rotate them and revoke the active token when an invalidated one is presented | Partial. Rotation is the default and a reused refresh token is rejected. The active replacement is not revoked. No sender-constraining. |
+| §2.3 | Minimum privileges; audience and scope checks | Not implemented. No `aud`. `roles` is not enforced. `jti` is not checked. |
+| §2.4 | Do not use the resource owner password credentials grant | Deliberate trade-off for first-party WordPress apps. |
+| §2.5 | Authenticate clients when practical | Not implemented. |
+| §4.14 | Short-lived access tokens, refresh tokens kept confidential | Followed for lifetime (1 hour default) and for storing the refresh token as an HMAC in an HttpOnly cookie. Scope is not reduced. |
+| §4.14.2 | MAY revoke refresh tokens on logout and on password change | Logout revokes the refresh cookie (shipped). Password change revokes that user's refresh sessions since the next release, not in 1.2.1. |
+| §4.14.2 | SHOULD expire refresh tokens after inactivity | Partial. Absolute `expires_at` only. Last use is not stored. |
+
+## Configuration
 
 ```php
-// Immediate revocation capability - class-auth-jwt.php:496-519
-public function revoke_refresh_token( string $refresh_token ): bool {
-    global $wpdb;
-
-    $token_hash = wp_auth_jwt_hash_token( $refresh_token, JMJAP_SECRET );
-
-    // Clear cache first for immediate effect
-    $cache_key = 'jwt_token_' . md5( $token_hash );
-    wp_cache_delete( $cache_key, 'wp_rest_auth_jwt' );
-
-    // Mark token as revoked in database
-    $result = $wpdb->update(
-        $wpdb->prefix . 'jwt_refresh_tokens',
-        array( 'is_revoked' => 1 ),  // ← RFC 9700 compliant revocation
-        array(
-            'token_hash' => $token_hash,
-            'token_type' => 'jwt',
-        )
-    );
-
-    return false !== $result;
-}
-
-// Logout endpoint triggers automatic revocation - class-auth-jwt.php:281-294
-public function logout( WP_REST_Request $request ): WP_REST_Response {
-    wp_auth_jwt_maybe_add_cors_headers();
-
-    $refresh_token = isset( $_COOKIE[ self::REFRESH_COOKIE_NAME ] ) ? 
-        sanitize_text_field( wp_unslash( $_COOKIE[ self::REFRESH_COOKIE_NAME ] ) ) : '';
-
-    if ( ! empty( $refresh_token ) ) {
-        $this->revoke_refresh_token( $refresh_token );  // ← Security event revocation
-    }
-
-    // Delete refresh token cookie
-    wp_auth_jwt_delete_cookie( self::REFRESH_COOKIE_NAME, self::COOKIE_PATH );
-
-    return wp_auth_jwt_success_response( array(), 'Logout successful' );
-}
+define( 'JMJAP_SECRET', 'replace-with-a-long-random-secret' );
+define( 'JMJAP_ACCESS_TTL', 3600 );      // seconds
+define( 'JMJAP_REFRESH_TTL', 2592000 );  // seconds
 ```
 
-**Features**:
-- ✅ **Immediate Revocation**: Instant token invalidation
-- ✅ **Security Event Triggers**: Logout, password change support
-- ✅ **Cache Invalidation**: Immediate effect across sessions
-- ✅ **Database Persistence**: Permanent revocation tracking
+There are no constants named `JWT_AUTH_ACCESS_TTL` or `JWT_AUTH_REFRESH_TTL`. Cookie overrides use the `JWT_AUTH_COOKIE_*` names listed above.
 
-### 5. Access Token Privilege Restriction (Section 2.3)
+Filters that exist:
 
-**RFC 9700 Requirement**: *"The privileges associated with an access token SHOULD be restricted to the minimum required for the particular application or use case."*
+| Filter | Default | Role |
+| --- | --- | --- |
+| `juanma_jwt_auth_pro_rotate_refresh_token` | `true` | Turn refresh-token rotation off by returning false. |
+| `juanma_jwt_auth_pro_cookie_samesite` | Value from cookie config | Final `SameSite` on the refresh cookie. |
+| `juanma_jwt_auth_pro_user_data` | Formatted user array | Adjust the user object in JSON responses. |
+| `jwt_auth_cookie_config`, `jwt_auth_cookie_{field}` | Cookie config | Toolkit cookie overrides. |
+| `juanma_jwt_auth_pro_revoke_sessions_on_password_change` | `true` | Since the next release. Return false to keep refresh sessions after a password change. |
 
-**Our Implementation** ✅:
-
-```php
-// Role-based access tokens - class-auth-jwt.php:172-175
-$access_claims = array(
-    'roles' => array_values( $user->roles ),  // ← Privilege restriction
-);
-$access_token = $this->generate_access_token( (int) $user->ID, $access_claims );
-
-// User data formatting with minimal exposure - helpers.php
-function wp_auth_jwt_format_user_data( WP_User $user, bool $include_roles = false ): array {
-    $data = array(
-        'id'           => $user->ID,
-        'username'     => $user->user_login,
-        'email'        => $user->user_email,
-        'display_name' => $user->display_name,
-    );
-
-    if ( $include_roles ) {
-        $data['roles'] = array_values( $user->roles );  // ← Minimal scope
-    }
-
-    return $data;
-}
-```
-
-**Features**:
-- ✅ **Role-Based Claims**: Only necessary user roles included
-- ✅ **Minimal Data Exposure**: Limited user information in tokens
-- ✅ **Audience Restriction**: Tokens bound to specific applications
-- ✅ **Scope Limitation**: Configurable privilege levels
-
-### 6. Token Validation Security (Section 4.5)
-
-**RFC 9700 Requirement**: *"Authorization servers MUST prevent authorization code injection attacks and misuse using proper validation mechanisms."*
-
-**Our Implementation** ✅:
-
-```php
-// Multi-factor token validation - class-auth-jwt.php:434-446
-private function validate_refresh_token( string $refresh_token ) {
-    global $wpdb;
-
-    $token_hash = wp_auth_jwt_hash_token( $refresh_token, JMJAP_SECRET );
-    $now        = time();
-
-    $cache_key  = 'jwt_token_' . md5( $token_hash );
-    $token_data = wp_cache_get( $cache_key, 'wp_rest_auth_jwt' );
-
-    if ( false === $token_data ) {
-        $token_data = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT * FROM {$wpdb->prefix}jwt_refresh_tokens 
-                 WHERE token_hash = %s AND expires_at > %d 
-                 AND is_revoked = 0 AND token_type = 'jwt'",  // ← Multiple security checks
-                $token_hash,
-                $now
-            ),
-            ARRAY_A
-        );
-
-        if ( $token_data ) {
-            wp_cache_set( $cache_key, $token_data, 'wp_rest_auth_jwt', 300 );
-        }
-    }
-
-    if ( ! $token_data ) {
-        return wp_auth_jwt_error_response(
-            'invalid_refresh_token',
-            'Invalid or expired refresh token',
-            401
-        );
-    }
-
-    return $token_data;
-}
-```
-
-**Features**:
-- ✅ **Multi-Factor Validation**: Hash, expiry, revocation status
-- ✅ **Secure Hashing**: HMAC-SHA256 token protection
-- ✅ **Cache Optimization**: Performance with security
-- ✅ **Immediate Rejection**: Invalid tokens rejected instantly
-
-### 7. Enhanced Security Metadata (Section 4.14.2)
-
-**RFC 9700 Enhancement**: Security metadata tracking for audit and threat detection.
-
-**Our Implementation** ✅:
-
-```php
-// Comprehensive security tracking - class-auth-jwt.php:397-398
-'user_agent' => wp_auth_jwt_get_user_agent(),
-'ip_address' => wp_auth_jwt_get_ip_address(),
-
-// IP address detection - helpers.php:142-162
-function wp_auth_jwt_get_ip_address(): string {
-    $ip_keys = array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP', 'REMOTE_ADDR' );
-
-    foreach ( $ip_keys as $key ) {
-        if ( array_key_exists( $key, $_SERVER ) && ! empty( $_SERVER[ $key ] ) ) {
-            $ip = explode( ',', sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) ) )[0];
-            $ip = trim( $ip );
-
-            if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
-                return $ip;
-            }
-        }
-    }
-
-    $fallback = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '0.0.0.0';
-    if ( '127.0.0.1' === $fallback || '::1' === $fallback ) {
-        return '0.0.0.0';
-    }
-    return $fallback;
-}
-
-// User agent detection - helpers.php:169-171
-function wp_auth_jwt_get_user_agent(): string {
-    return isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : 'Unknown';
-}
-```
-
-**Features**:
-- ✅ **IP Address Tracking**: Real client IP detection
-- ✅ **User Agent Logging**: Browser/application identification
-- ✅ **Audit Trail**: Complete session history
-- ✅ **Threat Detection**: Suspicious activity monitoring
-
-## 📊 RFC 9700 Compliance Matrix
-
-| RFC 9700 Section | Requirement | Implementation Status | Details |
-|------------------|-------------|----------------------|---------|
-| **2.2.2** | Refresh token sender-constraining/rotation | ✅ **FULLY COMPLIANT** | Database tracking + automatic rotation |
-| **2.3** | Access token privilege restriction | ✅ **FULLY COMPLIANT** | Role-based claims, minimal scope |
-| **2.6** | HTTPOnly cookies + HTTPS enforcement | ✅ **FULLY COMPLIANT** | Secure cookie implementation |
-| **4.14.2** | Refresh token protection mechanisms | ✅ **FULLY COMPLIANT** | Rotation + database revocation |
-| **4.14.2** | Security event-triggered revocation | ✅ **FULLY COMPLIANT** | Logout, admin revocation support |
-| **4.14.2** | Configurable token expiration | ✅ **FULLY COMPLIANT** | Short access tokens, longer refresh |
-| **4.5** | Token validation security | ✅ **FULLY COMPLIANT** | Multi-factor validation + HMAC |
-| **Security Metadata** | IP/User Agent tracking | ✅ **FULLY COMPLIANT** | Complete audit capabilities |
-
-## 🛡️ Security Advantages Over Basic JWT
-
-| Security Feature | Basic JWT Plugins | JWT Auth Pro (RFC 9700) | Security Benefit |
-|-----------------|-------------------|-------------------------|------------------|
-| **Token Lifetime** | Long (24h+) ❌ | Short (1h) ✅ | Reduced exposure window |
-| **Refresh Protection** | None ❌ | Rotation + Database ✅ | Replay attack prevention |
-| **Immediate Revocation** | Not possible ❌ | Database-backed ✅ | Instant threat response |
-| **Security Metadata** | None ❌ | IP + User Agent ✅ | Audit and threat detection |
-| **Cookie Security** | Basic ❌ | HTTPOnly + Secure + SameSite ✅ | XSS and CSRF protection |
-| **Session Control** | None ❌ | Complete lifecycle ✅ | Administrative control |
-| **Standards Compliance** | Basic ❌ | RFC 9700 + RFC 7009 ✅ | Enterprise-grade security |
-
-## 🎯 RFC 9700 Security Benefits
-
-### 1. **Modern Threat Protection**
-- **Short-lived tokens** minimize attack windows
-- **Token rotation** prevents replay attacks
-- **HTTPOnly cookies** block XSS exploitation
-- **Immediate revocation** stops active threats
-
-### 2. **Enterprise Compliance**
-- **IETF standards compliance** (RFC 9700, RFC 7009)
-- **Audit trails** for security compliance
-- **Administrative controls** for security teams
-- **Metadata tracking** for threat analysis
-
-### 3. **Zero-Trust Architecture**
-- **Stateful session tracking** despite JWT statelessness
-- **Continuous validation** of token status
-- **Granular revocation** at user/session level
-- **Security event correlation** via metadata
-
-### 4. **Performance + Security Balance**
-- **Caching optimization** for validation speed
-- **Database efficiency** with proper indexing
-- **Minimal token payload** for performance
-- **Automatic cleanup** of expired tokens
-
-## 🔄 Implementation Examples
-
-### Client-Side Usage (RFC 9700 Compliant)
+## Client sketch
 
 ```javascript
-// Modern secure JWT client implementation
-class SecureJWTClient {
-    constructor(baseUrl) {
-        this.baseUrl = baseUrl;
-        this.accessToken = null;
-    }
+const base = '/wp-json/jwt/v1';
 
-    async login(username, password) {
-        const response = await fetch(`${this.baseUrl}/wp-json/jwt/v1/token`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include', // ← RFC 9700: HTTPOnly cookies
-            body: JSON.stringify({ username, password })
-        });
+async function login(username, password) {
+  const response = await fetch(`${base}/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ username, password }),
+  });
+  if (!response.ok) {
+    throw new Error('Login failed');
+  }
+  const body = await response.json();
+  return body.data.access_token;
+}
 
-        if (response.ok) {
-            const data = await response.json();
-            this.accessToken = data.data.access_token; // ← Short-lived (1h)
-            return data;
-        }
-        throw new Error('Login failed');
-    }
+async function refresh() {
+  const response = await fetch(`${base}/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    throw new Error('Refresh failed');
+  }
+  const body = await response.json();
+  return body.data.access_token;
+}
 
-    async apiCall(endpoint, options = {}) {
-        const response = await fetch(`${this.baseUrl}${endpoint}`, {
-            ...options,
-            headers: {
-                ...options.headers,
-                'Authorization': `Bearer ${this.accessToken}`
-            }
-        });
-
-        if (response.status === 401) {
-            // RFC 9700: Automatic token refresh
-            await this.refreshToken();
-            return this.apiCall(endpoint, options);
-        }
-
-        return response;
-    }
-
-    async refreshToken() {
-        const response = await fetch(`${this.baseUrl}/wp-json/jwt/v1/refresh`, {
-            method: 'POST',
-            credentials: 'include' // ← Automatic token rotation
-        });
-
-        if (response.ok) {
-            const data = await response.json();
-            this.accessToken = data.data.access_token;
-            return data;
-        }
-
-        this.accessToken = null;
-        throw new Error('Please login again');
-    }
-
-    async logout() {
-        await fetch(`${this.baseUrl}/wp-json/jwt/v1/logout`, {
-            method: 'POST',
-            credentials: 'include' // ← RFC 9700: Security event revocation
-        });
-        this.accessToken = null;
-    }
+async function logout() {
+  await fetch(`${base}/logout`, { method: 'POST', credentials: 'include' });
 }
 ```
 
-### Administrative Session Management
+`credentials: 'include'` is what sends and stores the refresh cookie. Discard the access token in the client on logout; the server still accepts that JWT until `exp`.
 
-```php
-// RFC 9700 compliant session management
-class JWTSessionManager {
-    private $auth_jwt;
+## References
 
-    public function __construct() {
-        $this->auth_jwt = new Auth_JWT();
-    }
-
-    // Revoke all sessions for security incident
-    public function revoke_all_user_sessions( int $user_id ): bool {
-        $tokens = $this->auth_jwt->get_user_refresh_tokens( $user_id );
-        
-        foreach ( $tokens as $token ) {
-            $this->auth_jwt->revoke_user_token( $user_id, $token['id'] );
-        }
-        
-        return true;
-    }
-
-    // Audit suspicious activity
-    public function audit_suspicious_sessions( string $suspicious_ip ): array {
-        global $wpdb;
-        
-        $results = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT user_id, ip_address, user_agent, created_at 
-                 FROM {$wpdb->prefix}jwt_refresh_tokens 
-                 WHERE ip_address = %s AND is_revoked = 0",
-                $suspicious_ip
-            ),
-            ARRAY_A
-        );
-        
-        return $results ? $results : array();
-    }
-
-    // Force logout from specific device
-    public function revoke_device_session( int $user_id, string $user_agent ): bool {
-        global $wpdb;
-        
-        $updated = $wpdb->update(
-            $wpdb->prefix . 'jwt_refresh_tokens',
-            array( 'is_revoked' => 1 ),
-            array(
-                'user_id'    => $user_id,
-                'user_agent' => $user_agent,
-                'is_revoked' => 0,
-            )
-        );
-        
-        return false !== $updated;
-    }
-}
-```
-
-## 🏆 Compliance Verification
-
-### Security Audit Checklist
-
-- ✅ **Short-lived access tokens** (1 hour default)
-- ✅ **Refresh token rotation** on each use  
-- ✅ **HTTPOnly secure cookies** with SameSite
-- ✅ **Immediate token revocation** capability
-- ✅ **Database-backed session tracking**
-- ✅ **Security metadata logging** (IP, User Agent)
-- ✅ **HMAC-SHA256 token protection**
-- ✅ **Multi-factor token validation**
-- ✅ **Automatic cleanup** of expired tokens
-- ✅ **Role-based privilege restriction**
-
-### Standards Compliance
-
-- ✅ **RFC 9700**: OAuth 2.0 Security Best Current Practice
-- ✅ **RFC 7009**: OAuth 2.0 Token Revocation  
-- ✅ **RFC 6749**: OAuth 2.0 Authorization Framework
-- ✅ **RFC 6750**: OAuth 2.0 Bearer Token Usage
-
-## 📚 References
-
-- **Primary Standard**: [RFC 9700 - Best Current Practice for OAuth 2.0 Security](https://datatracker.ietf.org/doc/html/rfc9700)
-- **Token Revocation**: [RFC 7009 - OAuth 2.0 Token Revocation](https://datatracker.ietf.org/doc/html/rfc7009)
-- **OAuth 2.0 Framework**: [RFC 6749](https://datatracker.ietf.org/doc/html/rfc6749)
-- **Bearer Token Usage**: [RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750)
-- **Threat Model**: [RFC 6819](https://datatracker.ietf.org/doc/html/rfc6819)
-
-## 🏆 Conclusion
-
-JWT Auth Pro demonstrates **comprehensive RFC 9700 compliance**, implementing the latest OAuth 2.0 security best practices:
-
-### **Enterprise-Grade Security**
-- **Modern threat protection** against 2024+ attack vectors
-- **Zero-trust architecture** with continuous validation
-- **Immediate incident response** capabilities
-- **Complete audit trails** for compliance
-
-### **Standards Leadership**
-- **First-to-market** RFC 9700 compliance in WordPress
-- **Future-proof** architecture following IETF standards
-- **Security-by-design** implementation principles
-- **Enterprise-ready** for regulated industries
-
-### **Competitive Advantage**
-JWT Auth Pro is the **only WordPress JWT plugin** that implements RFC 9700's comprehensive security requirements, making it suitable for:
-
-- 🏦 **Banking & Financial Services**
-- 🏥 **Healthcare & HIPAA Compliance**  
-- 🏛️ **Government & Defense**
-- 🔒 **Enterprise & Fortune 500**
-
-**The most secure JWT authentication solution for WordPress - RFC 9700 certified.** 🛡️
+- [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) — Best Current Practice for OAuth 2.0 Security. Sections cited above: §2.2.1, §2.2.2, §2.3, §2.4, §2.5, §2.6, §4.5, §4.10.1, §4.14, §4.14.2.
+- [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) — OAuth 2.0 Authorization Framework (resource owner password credentials grant).
+- [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009) — Token revocation. See [RFC-7009-COMPLIANCE.md](RFC-7009-COMPLIANCE.md) for what `/logout` does and does not implement.
