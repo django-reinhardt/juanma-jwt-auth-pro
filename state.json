@@ -3,12 +3,15 @@
         "Unit Tests": "success"
     },
     "tested": {
-        "Behat Tests": "success"
+        "Behat Tests": "success",
+        "Integration Tests": "success"
     },
     "minimum": {
-        "Behat Tests": "success"
+        "Behat Tests": "success",
+        "Integration Tests": "success"
     },
     "trunk": {
-        "Behat Tests": "success"
+        "Behat Tests": "success",
+        "Integration Tests": "success"
     }
 }
