@@ -76,7 +76,6 @@ class JuanMa_JWT_Auth_Pro_Cookie_Config {
 		'github.io',
 		'vercel.app',
 		'netlify.app',
-		'herokuapp.com',
 		'pages.dev',
 		'workers.dev',
 		'azurewebsites.net',
