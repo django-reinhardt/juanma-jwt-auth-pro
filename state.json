@@ -1,5 +1,14 @@
 {
     "php": {
         "Unit Tests": "success"
+    },
+    "tested": {
+        "Behat Tests": "success"
+    },
+    "minimum": {
+        "Behat Tests": "success"
+    },
+    "trunk": {
+        "Behat Tests": "success"
     }
 }
