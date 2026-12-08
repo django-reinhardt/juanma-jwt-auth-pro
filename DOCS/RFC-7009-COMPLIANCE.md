@@ -4,7 +4,7 @@
 
 What it does implement is server-side invalidation of refresh tokens. `POST /wp-json/jwt/v1/logout` revokes the refresh token carried in the `wp_jwt_refresh_token` cookie and clears that cookie. That behavior is inspired by RFC 7009's goal of letting a client tell the server a credential is no longer needed. It is not an RFC 7009 revocation endpoint, and this document does not claim RFC 7009 compliance.
 
-The description matches the code on `main`. Logout and single-row revocation are in release 1.2.1. Password-change revocation and the sessions screen are on `main` only and ship in the next release.
+The description matches the code in 1.3.0. Logout and single-row revocation are in release 1.2.1. Password-change revocation and the sessions screen ship in 1.3.0.
 
 ## What `/logout` does
 
@@ -83,9 +83,9 @@ Shipped helpers on the auth class:
 
 Rotation on refresh also sets `is_revoked = 1` on the presented refresh token before inserting the replacement. Presenting that old value later fails validation. The replacement stays active: there is no family id, and reuse does not revoke the current token. See [RFC-9700-COMPLIANCE.md](RFC-9700-COMPLIANCE.md).
 
-## Password change and session revocation (since next release)
+## Password change and session revocation (since 1.3.0)
 
-These are on `main` and are not in release 1.2.1.
+These ship in 1.3.0 and are not in release 1.2.1.
 
 - Changing a password (`wp_set_password`) revokes every refresh session for that user, unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false.
 - **Settings → JuanMa JWT Auth Pro → Sessions**, the profile screen, and `GET` / `DELETE /wp-json/jwt/v1/sessions` (plus `DELETE /wp-json/jwt/v1/sessions/<id>`) revoke one refresh session or all of them for a user. The list requires `manage_options` to see every user. The owner, or a user with `edit_users`, can revoke.

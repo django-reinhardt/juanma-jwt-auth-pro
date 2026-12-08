@@ -2,7 +2,7 @@
 
 [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) is the Best Current Practice for OAuth 2.0 security (January 2025). It updates the threat model and advice in [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749), [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750), and [RFC 6819](https://www.rfc-editor.org/rfc/rfc6819). It is guidance for deployments. This plugin follows some of those recommendations, as the checklist at the end records, and leaves the others unimplemented.
 
-JuanMa JWT Auth Pro is a first-party login for WordPress apps (a headless site, SPA, or mobile app that belongs to the same site). It is not a general-purpose OAuth authorization server. The notes below describe where the code on `main` follows RFC 9700, where it only partly follows a recommendation, and where it does not. Release 1.2.1 does not include the session-administration and password-change behavior; that code is on `main` and ships in the next release.
+JuanMa JWT Auth Pro is a first-party login for WordPress apps (a headless site, SPA, or mobile app that belongs to the same site). It is not a general-purpose OAuth authorization server. The notes below describe where the 1.3.0 code follows RFC 9700, where it only partly follows a recommendation, and where it does not. Release 1.2.1 does not include the session-administration and password-change behavior; that code ships in 1.3.0.
 
 ## Login is the resource owner password credentials grant
 
@@ -100,18 +100,18 @@ RFC 9700 [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) says 
 
 Details of how `/logout` differs from an [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009) revocation endpoint are in [RFC-7009-COMPLIANCE.md](RFC-7009-COMPLIANCE.md).
 
-## Password change and session revocation (since next release)
+## Password change and session revocation (since 1.3.0)
 
 Release 1.2.1 can revoke the refresh token presented to `/logout`, and it exposes `revoke_refresh_token()` and `revoke_user_token()` for a single stored row. It has no sessions screen and no password-change hook.
 
-On `main`, for the next release, `JuanMa_JWT_Sessions` adds:
+In 1.3.0, `JuanMa_JWT_Sessions` adds:
 
 - **Settings → JuanMa JWT Auth Pro → Sessions** (`manage_options`): list active refresh sessions (user, created time, expiry, IP, user agent) and revoke one session, every session for a user, or a bulk selection. Last use is not stored.
 - Profile and user-edit screens, so the account owner can revoke their own sessions. `edit_users` can revoke another user's sessions.
 - `GET` and `DELETE /wp-json/jwt/v1/sessions`, and `DELETE /wp-json/jwt/v1/sessions/<id>`.
 - `wp_set_password` → `revoke_on_password_change()`, which revokes every refresh session for that user unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false. The filter receives `( $revoke, $user_id )` and defaults to true.
 
-Revoking a session sets that refresh row to `is_revoked = 1`. The next `POST /jwt/v1/refresh` for that cookie returns 401. Access tokens already issued stay valid until they expire. [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) lists password change as one security event on which the server MAY revoke refresh tokens. That hook is part of the next release, not of 1.2.1.
+Revoking a session sets that refresh row to `is_revoked = 1`. The next `POST /jwt/v1/refresh` for that cookie returns 401. Access tokens already issued stay valid until they expire. [§4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2) lists password change as one security event on which the server MAY revoke refresh tokens. That hook ships in 1.3.0, not in 1.2.1.
 
 ## Stored session metadata
 
@@ -143,7 +143,7 @@ Each refresh-token row can store `user_agent` and `ip_address`, captured when th
 | §2.4 | Do not use the resource owner password credentials grant | Deliberate trade-off for first-party WordPress apps. |
 | §2.5 | Authenticate clients when practical | Not implemented. |
 | §4.14 | Short-lived access tokens, refresh tokens kept confidential | Followed for lifetime (1 hour default) and for storing the refresh token as an HMAC in an HttpOnly cookie. Scope is not reduced. |
-| §4.14.2 | MAY revoke refresh tokens on logout and on password change | Logout revokes the refresh cookie (shipped). Password change revokes that user's refresh sessions since the next release, not in 1.2.1. |
+| §4.14.2 | MAY revoke refresh tokens on logout and on password change | Logout revokes the refresh cookie (shipped in 1.2.1). Password change revokes that user's refresh sessions in 1.3.0, not in 1.2.1. |
 | §4.14.2 | SHOULD expire refresh tokens after inactivity | Partial. Absolute `expires_at` only. Last use is not stored. |
 
 ## Configuration
@@ -164,7 +164,7 @@ Filters that exist:
 | `juanma_jwt_auth_pro_cookie_samesite` | Value from cookie config | Final `SameSite` on the refresh cookie. |
 | `juanma_jwt_auth_pro_user_data` | Formatted user array | Adjust the user object in JSON responses. |
 | `jwt_auth_cookie_config`, `jwt_auth_cookie_{field}` | Cookie config | Toolkit cookie overrides. |
-| `juanma_jwt_auth_pro_revoke_sessions_on_password_change` | `true` | Since the next release. Return false to keep refresh sessions after a password change. |
+| `juanma_jwt_auth_pro_revoke_sessions_on_password_change` | `true` | Since 1.3.0. Return false to keep refresh sessions after a password change. |
 
 ## Client sketch
 
