@@ -112,7 +112,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Cookie configuration guide with troubleshooting scenarios
   - RFC 7009 (Token Revocation) compliance documentation
   - RFC 9700 (OAuth 2.0 Security Best Practices) compliance documentation
-  - React + WordPress JWT authentication flow diagram (Excalidraw)
 - **Enhanced Security Features**:
   - HTTPOnly cookies for refresh tokens (XSS protection)
   - Automatic token rotation on refresh

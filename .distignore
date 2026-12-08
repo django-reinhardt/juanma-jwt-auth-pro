@@ -6,6 +6,7 @@
 /bin
 /build
 /DOCS
+/docs-animation
 *.md
 .DS_Store
 .editorconfig
@@ -43,7 +44,6 @@ phpstan.neon
 phpstan.neon.dist
 phpstan-minimal.neon
 behat.yml
-excalidraw.log
 /vendor/wp-rest-auth/auth-toolkit/tests
 /vendor/wp-rest-auth/auth-toolkit/.github
 
