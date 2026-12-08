@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e9ca193d09ec57f7091d2c77358c8ba",
+    "content-hash": "31132c1285545459066c6e53caa26d34",
     "packages": [
         {
             "name": "wp-rest-auth/auth-toolkit",
-            "version": "v1.1.0",
+            "version": "dev-cursor/session-revoke-27a6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/juanma-wp/wp-rest-auth-toolkit.git",
-                "reference": "539b6c7685a2756a3de5eaf19d933013222213a8"
+                "reference": "62a24cecdfeaf45113462eae21983cfdf78ece92"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/juanma-wp/wp-rest-auth-toolkit/zipball/539b6c7685a2756a3de5eaf19d933013222213a8",
-                "reference": "539b6c7685a2756a3de5eaf19d933013222213a8",
+                "url": "https://api.github.com/repos/juanma-wp/wp-rest-auth-toolkit/zipball/62a24cecdfeaf45113462eae21983cfdf78ece92",
+                "reference": "62a24cecdfeaf45113462eae21983cfdf78ece92",
                 "shasum": ""
             },
             "require": {
@@ -75,16 +75,25 @@
                 "wordpress"
             ],
             "support": {
-                "source": "https://github.com/juanma-wp/wp-rest-auth-toolkit/tree/v1.1.0",
+                "source": "https://github.com/juanma-wp/wp-rest-auth-toolkit/tree/cursor/session-revoke-27a6",
                 "issues": "https://github.com/juanma-wp/wp-rest-auth-toolkit/issues"
             },
-            "time": "2026-12-08T12:26:25+00:00"
+            "time": "2026-12-08T12:44:42+00:00"
         }
     ],
     "packages-dev": [],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "wp-rest-auth/auth-toolkit",
+            "version": "dev-cursor/session-revoke-27a6",
+            "alias": "1.2.0",
+            "alias_normalized": "1.2.0.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": [],
+    "stability-flags": {
+        "wp-rest-auth/auth-toolkit": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

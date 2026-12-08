@@ -237,7 +237,10 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 
 		// For tab navigation, we'll validate the tab parameter directly instead of requiring nonce.
 		$allowed_tabs = array( 'jwt', 'general', 'cookies', 'api-docs' );
-		$active_tab   = 'jwt'; // Default tab.
+		if ( current_user_can( 'manage_options' ) ) {
+			$allowed_tabs[] = 'sessions';
+		}
+		$active_tab = 'jwt'; // Default tab.
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Tab navigation in admin doesn't require nonce.
 		if ( isset( $_GET['tab'] ) ) {
@@ -257,9 +260,14 @@ class JuanMa_JWT_Auth_Pro_Admin_Settings extends BaseAdminSettings {
 				<a href="?page=juanma-jwt-auth-pro&tab=general" class="nav-tab <?php echo esc_attr( 'general' === $active_tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'General Settings', 'juanma-jwt-auth-pro' ); ?></a>
 				<a href="?page=juanma-jwt-auth-pro&tab=cookies" class="nav-tab <?php echo esc_attr( 'cookies' === $active_tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'Cookie Settings', 'juanma-jwt-auth-pro' ); ?></a>
 				<a href="?page=juanma-jwt-auth-pro&tab=api-docs" class="nav-tab <?php echo esc_attr( 'api-docs' === $active_tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'API Documentation', 'juanma-jwt-auth-pro' ); ?></a>
+				<?php if ( current_user_can( 'manage_options' ) ) : ?>
+					<a href="?page=juanma-jwt-auth-pro&tab=sessions" class="nav-tab <?php echo esc_attr( 'sessions' === $active_tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'Sessions', 'juanma-jwt-auth-pro' ); ?></a>
+				<?php endif; ?>
 			</nav>
 
-			<?php if ( 'api-docs' === $active_tab ) : ?>
+			<?php if ( 'sessions' === $active_tab ) : ?>
+				<?php \JuanMa_JWT_Sessions::render_screen(); ?>
+			<?php elseif ( 'api-docs' === $active_tab ) : ?>
 				<?php $this->render_api_docs_tab(); ?>
 			<?php else : ?>
 				<form method="post" action="options.php">
