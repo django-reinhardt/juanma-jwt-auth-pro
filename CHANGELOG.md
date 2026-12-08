@@ -7,20 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- Tested up to WordPress 7.1 in `readme.txt`. Plugin Check rejects that field in the plugin header when the readme already declares it. wp-env uses the WordPress 7.1 branch, and the PHPUnit library constraint allows WordPress 7.x.
-- Unit and integration PHPUnit bootstraps resolve plugin paths from the repo root and from the wp-env layout. `composer test`, `test-unit`, `test-integration`, and `test-local` match the test docs.
-- CI unit matrix includes PHP 8.4 and 8.5 and runs every test in `tests/unit/`.
-
-### Fixed
-- README and readme.txt now use the settings menu **Settings → JuanMa JWT Auth Pro** and the `JMJAP_SECRET`, `JMJAP_ACCESS_TTL`, and `JMJAP_REFRESH_TTL` constants.
-- `POST /jwt/v1/refresh` includes a developer hint when the refresh cookie was not sent because of `Secure` on plain HTTP, a cross-site HTTP setup, or a cookie `Path` that does not cover `?rest_route=`.
-- Production cookie `Path` stays `/wp-json/` with pretty permalinks. Plain permalinks use the home path (`/`, or the subdirectory), because `/wp-json/` is not sent to `/?rest_route=`.
-- Docs now match the code: development `SameSite` is `Lax` for same-site HTTP, production `Path` is `/wp-json/`, and there is no `JWT_AUTH_DEBUG` constant (`WP_DEBUG` logs cookie decisions).
-- SameSite, Secure, and environment detection follow wp-rest-auth-toolkit 1.3.0. This plugin no longer replaces those decisions or the toolkit's registrable-domain list.
+## [1.3.0] - 2026-12-08
 
 ### Added
-- Site Health test and an admin notice when production or staging is served without HTTPS. An https home URL counts as HTTPS. `X-Forwarded-Proto` and `X-Forwarded-Ssl` count only when `juanma_jwt_auth_pro_trust_forwarded_https` is true or `REMOTE_ADDR` is in `juanma_jwt_auth_pro_trusted_proxies`. A forwarded `http` value does not downgrade `is_ssl()`.
+- **Refresh session management** (Settings → JuanMa JWT Auth Pro → Sessions): administrators (`manage_options`) can list active refresh-token sessions (user, created, expiry, IP address, user agent) and revoke one session, every session for a user, or a bulk selection. Last use is not stored. A user can revoke their own sessions on their profile. An account with `edit_users` can revoke another user's sessions from the user-edit screen.
+- **Session REST routes**: `GET` and `DELETE /jwt/v1/sessions`, and `DELETE /jwt/v1/sessions/<id>`, follow the same rules. Listing every session requires `manage_options`. Revoking another user's session requires `edit_users`.
+- **Bearer passthrough**: a Bearer token is authenticated only when it is this plugin's JWT (three segments, `alg` HS256, `typ` JWT or omitted, issuer `wp-rest-auth-jwt`). Any other Bearer value is left for the next authentication plugin.
+- **HTTPS warning**: a Site Health test and an admin notice when production or staging is served without HTTPS. An https home URL counts as HTTPS. `X-Forwarded-Proto` and `X-Forwarded-Ssl` count only when `juanma_jwt_auth_pro_trust_forwarded_https` is true or `REMOTE_ADDR` is in `juanma_jwt_auth_pro_trusted_proxies`. A forwarded `http` value does not downgrade `is_ssl()`.
+- **Authentication diagrams** redrawn from the current routes: login, refresh and rotation, rejected reuse, admin revoke, logout, and Bearer passthrough (Mermaid, D2, isometric art, and a lifecycle animation).
+- **RFC notes** for RFC 9700 and RFC 7009 rewritten to match the code, including the recommendations this plugin does not follow.
+
+### Changed
+- Revoking a refresh session makes the next `POST /jwt/v1/refresh` return 401. An access token that was already issued stays valid until it expires (one hour by default).
+- Changing a password revokes that user's refresh sessions. Return false from `juanma_jwt_auth_pro_revoke_sessions_on_password_change` to keep them.
+- Production dependency `wp-rest-auth/auth-toolkit` is `^1.3.0`, locked at tag `v1.3.0` (`7f895ef`). Strauss prefixes that release as `JuanmaJwtAuthPro\Vendor`, so this plugin can run beside another plugin that bundles the same toolkit.
+- SameSite, Secure, and environment detection come from toolkit 1.3.0. This plugin no longer replaces those decisions or the toolkit's registrable-domain list. Development HTTP uses `SameSite=Lax` without `Secure`. `SameSite=None; Secure` is used only for cross-site HTTPS. Unset `WP_ENVIRONMENT_TYPE` no longer hides localhost detection.
+- Production cookie `Path` is `/wp-json/` with pretty permalinks. Plain permalinks use the home path (`/`, or the subdirectory), because `/wp-json/` is not sent to `/?rest_route=`.
+- Tested up to WordPress 7.2 in `readme.txt`. Plugin Check rejects that field in the plugin header when the readme already declares it.
+
+### Fixed
+- Saved access and refresh lifetimes in Settings are honored. `JMJAP_ACCESS_TTL` and `JMJAP_REFRESH_TTL` in `wp-config.php` still take priority. The plugin no longer defines those constants on load.
+- Admin secret generation uses `crypto.getRandomValues`. The placeholder secret is rejected, and a settings save merges onto the stored option so a short secret cannot wipe it.
+- `POST /jwt/v1/refresh` includes a developer hint when the refresh cookie was not sent because of `Secure` on plain HTTP, a cross-site HTTP setup, or a cookie `Path` that does not cover `?rest_route=`.
+- README and readme.txt use the settings menu **Settings → JuanMa JWT Auth Pro** and the `JMJAP_SECRET`, `JMJAP_ACCESS_TTL`, and `JMJAP_REFRESH_TTL` constants. There is no `JWT_AUTH_DEBUG` constant; `WP_DEBUG` logs cookie decisions.
 
 ## [1.2.1] - 2025-12-09
 
@@ -178,7 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhanced CI workflows for better code quality
 - Added .gitignore entries for build artifacts
 
-## [Unreleased]
+## Planned
 
 ### Planned Features
 - OAuth2 authorization flow support
@@ -237,3 +246,6 @@ For issues, questions, or contributions:
 - Open an issue on [GitHub](https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api/issues)
 - Review documentation in the `/DOCS` directory
 - Check the Help tab in plugin settings
+
+[Unreleased]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.0...HEAD
+[1.3.0]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.2.1...1.3.0

@@ -4,7 +4,7 @@ Donate link: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -113,11 +113,15 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 
 == Changelog ==
 
-= Unreleased =
-* Sessions screen to list and revoke refresh-token sessions. Revoking blocks refresh; existing access tokens stay valid until they expire.
-* SameSite and Secure follow wp-rest-auth-toolkit 1.3.0. Development HTTP uses `SameSite=Lax`. `SameSite=None; Secure` is used only for cross-site HTTPS.
+= 1.3.0 =
+* Sessions screen (Settings → JuanMa JWT Auth Pro → Sessions) to list and revoke refresh-token sessions. The same actions are available on user profiles and via `GET` and `DELETE /jwt/v1/sessions`. Revoking blocks refresh; an access token that was already issued stays valid until it expires. Changing a password revokes that user's refresh sessions.
+* Bearer tokens that are not this plugin's JWT are left for other authentication plugins.
+* Token lifetimes saved in Settings are honored. `JMJAP_ACCESS_TTL` and `JMJAP_REFRESH_TTL` in `wp-config.php` still take priority.
+* SameSite and Secure follow wp-rest-auth-toolkit 1.3.0. Development HTTP uses `SameSite=Lax`. `SameSite=None; Secure` is used only for cross-site HTTPS. The plugin no longer overrides those decisions.
 * Site Health and an admin notice warn when production or staging is not HTTPS. `POST /jwt/v1/refresh` explains a missing cookie when the browser would have dropped it. Forwarded HTTPS headers count only when the site opts in.
 * Production cookie path is `/wp-json/` with pretty permalinks, and `/` with plain permalinks.
+* Tested up to WordPress 7.2.
+* Authentication diagrams redrawn from the current login, refresh, revoke, and Bearer passthrough flows. RFC 9700 and RFC 7009 notes corrected to match the code.
 
 = 1.0.0 =
 * Initial release
@@ -128,6 +132,11 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 * Admin interface for plugin configuration
 * Database session tracking
 * IP and User Agent metadata for enhanced security
+
+== Upgrade Notice ==
+
+= 1.3.0 =
+Changing a password now revokes that user's refresh sessions. Saved token lifetimes in Settings apply. Refresh cookies follow toolkit 1.3.0: development HTTP uses SameSite=Lax, and SameSite=None requires HTTPS. Production or staging without HTTPS shows a warning.
 
 == Security ==
 
