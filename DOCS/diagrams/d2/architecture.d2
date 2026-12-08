@@ -1,48 +1,39 @@
 ...@style.d2
 
-direction: down
+direction: right
 
-client: Client {
-  class: client
-  explanation: |md
-    Authorization: Bearer access JWT
-    Cookie: wp_jwt_refresh_token
-  |
-}
-api: REST namespace jwt/v1 {
-  class: client
-  token: POST /token { class: client }
-  refresh: POST /refresh { class: client }
-  logout: POST /logout { class: client }
-  verify: GET /verify { class: client }
-  sessions: /sessions { class: client }
-}
-plugin: JuanMa_JWT_Auth_Pro_Plugin {
-  class: plugin
-  auth: JuanMa_JWT_Auth_Pro { class: plugin }
-  sessions: JuanMa_JWT_Sessions { class: plugin }
-}
-toolkit: Strauss prefix JuanmaJwtAuthPro Vendor {
-  class: toolkit
-  bearer: BearerToken { class: toolkit }
-  peek: JwtStructure { class: toolkit }
-  encoder: Encoder { class: toolkit }
-  manager: RefreshTokenManager { class: toolkit }
-}
-db: "{prefix}jwt_refresh_tokens" {
-  class: database
-  shape: cylinder
-}
-secret: JMJAP_SECRET {
-  class: secret
+client: "Client\nbrowser / SPA" {
+  style.fill: "#e7f5ff"
+  style.stroke: "#1c7ed6"
+  style.font-size: 22
+  browser: "Browser / SPA\naccess JWT in memory\nHttpOnly cookie wp_jwt_refresh_token" {
+    class: client
+  }
 }
 
-client -> api -> plugin -> toolkit
-toolkit -> db: hash, not the raw token
-toolkit -> secret: sign and verify HS256
-oauth: OAuth2 Auth Pro {
-  class: secret
+server: "Server\nWordPress on the web server" {
+  style.fill: "#fff9db"
+  style.stroke: "#f08c00"
+  style.font-size: 22
+  direction: down
+  api: "REST API jwt/v1" { class: client }
+  plugin: "JuanMa JWT Auth Pro" {
+    class: plugin
+    toolkit: "Prefixed toolkit\nJuanmaJwtAuthPro Vendor\ninside the plugin" { class: toolkit }
+  }
+  secret: "JMJAP_SECRET\nwp-config.php" { class: secret }
 }
-client -> oauth: other Bearer tokens pass through {
-  style.stroke-dash: 4
+
+data: "WordPress database" {
+  style.fill: "#f1f3f5"
+  style.stroke: "#868e96"
+  style.font-size: 22
+  table: "{prefix}jwt_refresh_tokens" {
+    shape: cylinder
+    class: database
+  }
 }
+
+client.browser -> server.api: HTTPS
+server.plugin.toolkit -> data.table: plugin writes the hash
+server.plugin -> server.secret: HS256

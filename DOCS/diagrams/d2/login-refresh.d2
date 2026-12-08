@@ -2,37 +2,34 @@
 
 direction: down
 
-login: {
-  label: "1. POST /jwt/v1/token"
-  class: client
-}
-auth: {
-  label: "2. wp_authenticate"
-  class: plugin
-}
-issue: {
-  label: "3. HS256 JWT\niss wp-rest-auth-jwt"
-  class: plugin
-}
-cookie: {
-  label: "4. Cookie wp_jwt_refresh_token"
-  class: client
-}
-store: {
-  label: "5. Store the token hash"
-  class: database
-}
-refresh: {
-  label: "6. POST /jwt/v1/refresh"
-  class: client
-}
-check: {
-  label: "7. RefreshTokenManager validate"
-  class: toolkit
-}
-rotate: {
-  label: "8. Revoke the old row\nissue a new cookie"
-  class: plugin
+client: "Client · browser / SPA" {
+  style.fill: "#e7f5ff"
+  style.stroke: "#1c7ed6"
+  one: "1. Username and password" { class: client }
+  four: "4. Browser stores HttpOnly cookie" { class: client }
+  six: "6. Browser sends wp_jwt_refresh_token" { class: client }
 }
 
-login -> auth -> issue -> cookie -> store -> refresh -> check -> rotate
+server: "Server · WordPress" {
+  style.fill: "#fff9db"
+  style.stroke: "#f08c00"
+  two: "2. POST /jwt/v1/token" { class: plugin }
+  three: "3. wp_authenticate, HS256 JWT" { class: plugin }
+  secret: "JMJAP_SECRET in wp-config.php" { class: secret }
+  seven: "7. POST /jwt/v1/refresh" { class: plugin }
+  eight: "8. Toolkit validates, new access JWT" { class: toolkit }
+}
+
+data: "WordPress database" {
+  style.fill: "#f1f3f5"
+  style.stroke: "#868e96"
+  five: "5. Store the token hash" { class: database }
+  nine: "9. Revoke the old row, store the new hash" { class: database }
+}
+
+client.one -> server.two: HTTPS
+server.two -> server.three -> server.secret
+server.three -> client.four: HTTPS Set-Cookie
+server.three -> data.five
+client.six -> server.seven: HTTPS
+server.seven -> server.eight -> data.nine

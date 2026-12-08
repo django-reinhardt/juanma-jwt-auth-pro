@@ -2,33 +2,29 @@
 
 direction: down
 
-screen: {
-  label: "Settings, Sessions tab\nmanage_options"
-  class: plugin
-}
-profile: {
-  label: "Profile\nowner or edit_users"
-  class: plugin
-}
-rest: {
-  label: "DELETE /jwt/v1/sessions\nand /sessions/id"
-  class: client
-}
-password: {
-  label: "wp_set_password\nfilter defaults to true"
-  class: secret
-}
-rows: {
-  label: "is_revoked = 1\njwt rows only"
-  class: database
-}
-access: {
-  label: "Issued access JWT\nstays valid until exp"
-  class: toolkit
+client: "Client · browser / SPA" {
+  style.fill: "#e7f5ff"
+  style.stroke: "#1c7ed6"
+  rest: "DELETE /jwt/v1/sessions\nand /sessions/id" { class: client }
+  access: "Access JWT in memory\nstays valid until exp" { class: toolkit }
 }
 
-screen -> rows
-profile -> rows
-rest -> rows
-password -> rows: password filter
-rows -> access: does not revoke it
+server: "Server · WordPress" {
+  style.fill: "#fff9db"
+  style.stroke: "#f08c00"
+  screen: "Settings, Sessions tab\nmanage_options" { class: plugin }
+  profile: "Profile\nowner or edit_users" { class: plugin }
+  password: "wp_set_password\nfilter defaults to true" { class: secret }
+}
+
+data: "WordPress database" {
+  style.fill: "#f1f3f5"
+  style.stroke: "#868e96"
+  rows: "is_revoked = 1\njwt rows only" { class: database }
+}
+
+client.rest -> data.rows: HTTPS
+server.screen -> data.rows
+server.profile -> data.rows
+server.password -> data.rows: password filter
+data.rows -> client.access: does not revoke it { style.stroke-dash: 4 }

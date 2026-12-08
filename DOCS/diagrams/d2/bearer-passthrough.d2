@@ -2,30 +2,23 @@
 
 direction: down
 
-hook: {
-  label: "1. rest_authentication_errors\npriority 20"
-  class: plugin
-}
-header: {
-  label: "2. BearerToken extract"
-  class: client
-}
-peek: {
-  label: "3. JwtStructure peek\nHS256, typ JWT or absent\niss wp-rest-auth-jwt"
-  class: toolkit
-}
-own: {
-  label: "4. authenticate_bearer"
-  class: plugin
-}
-user: {
-  label: "5. wp_set_current_user\nreturn true"
-  class: plugin
-}
-foreign: {
-  label: "Not this plugin's token\nreturn the result unchanged"
-  class: secret
+client: "Client · browser / SPA" {
+  style.fill: "#e7f5ff"
+  style.stroke: "#1c7ed6"
+  header: "Authorization: Bearer" { class: client }
 }
 
-hook -> header -> peek -> own -> user
-peek -> foreign: otherwise { style.stroke-dash: 4 }
+server: "Server · WordPress" {
+  style.fill: "#fff9db"
+  style.stroke: "#f08c00"
+  hook: "1. rest_authentication_errors\npriority 20" { class: plugin }
+  extract: "2. BearerToken extract" { class: toolkit }
+  peek: "3. Peek HS256, typ JWT or absent\niss wp-rest-auth-jwt" { class: toolkit }
+  own: "4. Token issued by this plugin" { class: plugin }
+  user: "5. wp_set_current_user\nreturn true" { class: plugin }
+  foreign: "Not issued by this plugin\nreturn the result unchanged\nother auth handlers decide" { class: secret }
+}
+
+client.header -> server.hook: HTTPS
+server.hook -> server.extract -> server.peek -> server.own -> server.user
+server.peek -> server.foreign: otherwise { style.stroke-dash: 4 }

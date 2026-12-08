@@ -122,8 +122,20 @@ export const Lifecycle: React.FC = () => {
         <div style={{ fontSize: 24, fontWeight: 750, marginTop: 2 }}>{step.title}</div>
       </div>
 
-      <Lane box={lanes.client} fill="#e7f5ff" border="#1c7ed6" title="Client" detail="Browser / SPA" />
-      <Lane box={lanes.plugin} fill="#fff9db" border="#f08c00" title="WordPress" detail="JuanMa_JWT_Auth_Pro" />
+      <Lane box={lanes.client} fill="#e7f5ff" border="#1c7ed6" title="Client" detail="Browser / SPA · JWT in memory" />
+      <Lane box={lanes.plugin} fill="#fff9db" border="#f08c00" title="Server · WordPress" detail="REST jwt/v1 · the plugin" />
+      <div
+        style={{
+          position: "absolute",
+          left: lanes.plugin.x + 14,
+          top: lanes.plugin.y + 52,
+          fontSize: 11,
+          fontWeight: 700,
+          color: "#c92a2a",
+        }}
+      >
+        JMJAP_SECRET · wp-config.php
+      </div>
       <div
         style={{
           position: "absolute",
@@ -139,9 +151,11 @@ export const Lifecycle: React.FC = () => {
           color: "#2b8a3e",
         }}
       >
-        Toolkit · JuanmaJwtAuthPro\Vendor
+        Toolkit inside the plugin
       </div>
-      <Lane box={lanes.db} fill="#f1f3f5" border="#868e96" title="Database" detail="{prefix}jwt_refresh_tokens" />
+      <Lane box={lanes.db} fill="#f1f3f5" border="#868e96" title="WordPress database" detail="{prefix}jwt_refresh_tokens" />
+      <div style={{ position: "absolute", left: 236, top: 394, width: 48, textAlign: "center", fontSize: 11, fontWeight: 750, color: "#1864ab" }}>HTTPS</div>
+      <div style={{ position: "absolute", left: 528, top: 394, width: 52, textAlign: "center", fontSize: 11, fontWeight: 750, color: "#495057" }}>to DB</div>
 
       <Sessions row1In={row1In} row1Revoked={row1Revoked} row2In={row2In} row2Revoked={row2Revoked} />
 

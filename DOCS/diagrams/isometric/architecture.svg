@@ -1,180 +1,95 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1883.3" height="1152.7" viewBox="0 0 1883.3 1152.7">
+<svg xmlns="http://www.w3.org/2000/svg" width="1654.4" height="818.2" viewBox="0 0 1654.4 818.2">
   <rect width="100%" height="100%" fill="#ffffff"/>
-  <g transform="translate(689.5 358.0)">
-    <path d="M363.6 -322.0 L1276.7 205.2 L318.0 758.7 L-595.1 231.5 Z" fill="#f3f6f9"/>
-<clipPath id="ground">M363.6 -322.0 L1276.7 205.2 L318.0 758.7 L-595.1 231.5 Z</clipPath>
-<g clip-path="url(#ground)"><line x1="367.1" y1="-320.0" x2="-591.6" y2="233.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="413.9" y1="-293.0" x2="-544.8" y2="260.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="460.6" y1="-266.0" x2="-498.1" y2="287.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="507.4" y1="-239.0" x2="-451.3" y2="314.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="554.2" y1="-212.0" x2="-404.5" y2="341.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="600.9" y1="-185.0" x2="-357.8" y2="368.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="647.7" y1="-158.0" x2="-311.0" y2="395.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="694.5" y1="-131.0" x2="-264.2" y2="422.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="741.2" y1="-104.0" x2="-217.5" y2="449.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="788.0" y1="-77.0" x2="-170.7" y2="476.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="834.8" y1="-50.0" x2="-123.9" y2="503.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="881.5" y1="-23.0" x2="-77.2" y2="530.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="928.3" y1="4.0" x2="-30.4" y2="557.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="975.1" y1="31.0" x2="16.4" y2="584.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="1021.8" y1="58.0" x2="63.1" y2="611.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="1068.6" y1="85.0" x2="109.9" y2="638.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="1115.4" y1="112.0" x2="156.7" y2="665.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="1162.1" y1="139.0" x2="203.4" y2="692.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="1208.9" y1="166.0" x2="250.2" y2="719.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="1255.7" y1="193.0" x2="297.0" y2="746.5" stroke="#dde3ea" stroke-width="1"/>
-<line x1="323.9" y1="-299.0" x2="1236.9" y2="228.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="277.1" y1="-272.0" x2="1190.2" y2="255.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="230.3" y1="-245.0" x2="1143.4" y2="282.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="183.6" y1="-218.0" x2="1096.6" y2="309.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="136.8" y1="-191.0" x2="1049.9" y2="336.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="90.0" y1="-164.0" x2="1003.1" y2="363.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="43.3" y1="-137.0" x2="956.4" y2="390.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-3.5" y1="-110.0" x2="909.6" y2="417.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-50.3" y1="-83.0" x2="862.8" y2="444.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-97.0" y1="-56.0" x2="816.1" y2="471.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-143.8" y1="-29.0" x2="769.3" y2="498.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-190.6" y1="-2.0" x2="722.5" y2="525.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-237.3" y1="25.0" x2="675.8" y2="552.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-284.1" y1="52.0" x2="629.0" y2="579.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-330.9" y1="79.0" x2="582.2" y2="606.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-377.6" y1="106.0" x2="535.5" y2="633.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-424.4" y1="133.0" x2="488.7" y2="660.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-471.2" y1="160.0" x2="441.9" y2="687.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-517.9" y1="187.0" x2="395.2" y2="714.2" stroke="#dde3ea" stroke-width="1"/>
-<line x1="-564.7" y1="214.0" x2="348.4" y2="741.2" stroke="#dde3ea" stroke-width="1"/></g>
-<path d="M-383.5 160.7 L-243.2 236.2 L-388.2 317.2 L-523.8 236.2 Z" fill="#1c2b33" opacity="0.08"/>
-<path d="M-266.1 221.4 L-383.5 289.2 L-383.5 266.5 L-266.1 198.7 Z" fill="#d0ebff" stroke="#a5d8ff" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-500.9 221.4 L-383.5 289.2 L-383.5 266.5 L-500.9 198.7 Z" fill="#e7f5ff" stroke="#a5d8ff" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-383.5 130.9 L-266.1 198.7 L-383.5 266.5 L-500.9 198.7 Z" fill="#f8fafc" stroke="#a5d8ff" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M401.0 -163.8 L1096.6 232.5 L341.4 665.8 L-349.6 264.2 Z" fill="#1c2b33" opacity="0.08"/>
-<path d="M1089.6 226.8 L346.1 656.1 L346.1 633.4 L1089.6 204.1 Z" fill="#dee2e6" stroke="#adb5bd" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-342.6 258.5 L346.1 656.1 L346.1 633.4 L-342.6 235.8 Z" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M401.0 -193.5 L1089.6 204.1 L346.1 633.4 L-342.6 235.8 Z" fill="#f8fafc" stroke="#adb5bd" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M166.0 92.1 L102.9 128.5 L102.9 71.8 L166.0 35.4 Z" fill="#ffa8a8" stroke="#c92a2a" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M39.8 92.1 L102.9 128.5 L102.9 71.8 L39.8 35.4 Z" fill="#ffc9c9" stroke="#c92a2a" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M102.9 -1.1 L166.0 35.4 L102.9 71.8 L39.8 35.4 Z" fill="#ffe3e3" stroke="#c92a2a" stroke-width="1.4" stroke-linejoin="round"/>
-<g transform="matrix(0.6 0.4 -0.6 0.4 102.9 -1.1)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="36" cy="50" r="16" fill="#ffffff" stroke="#c92a2a" stroke-width="4"/>
-    <circle cx="36" cy="50" r="6" fill="none" stroke="#c92a2a" stroke-width="3"/>
-    <path d="M50 50 H84" stroke="#c92a2a" stroke-width="4"/>
-    <path d="M72 50 V62" stroke="#c92a2a" stroke-width="4"/>
-    <path d="M82 50 V60" stroke="#c92a2a" stroke-width="4"/>
+  <g transform="translate(622.2 73.2)">
+    <path d="M-452.1 94.3 L974.5 261.0 L277.5 617.0 L-550.0 127.6 Z" fill="#f4f7fb"/>
+<path d="M-253.7 243.6 L-421.9 340.8 L-421.9 318.7 L-253.7 221.6 Z" fill="#a5d8ff" stroke="#74c0fc" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-590.2 243.6 L-421.9 340.8 L-421.9 318.7 L-590.2 221.6 Z" fill="#d0ebff" stroke="#74c0fc" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-421.9 124.4 L-253.7 221.6 L-421.9 318.7 L-590.2 221.6 Z" fill="#f8fbff" stroke="#74c0fc" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M863.9 243.6 L693.2 342.2 L693.2 320.2 L863.9 221.6 Z" fill="#dee2e6" stroke="#868e96" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M522.4 243.6 L693.2 342.2 L693.2 320.2 L522.4 221.6 Z" fill="#e9ecef" stroke="#868e96" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M693.2 123.0 L863.9 221.6 L693.2 320.2 L522.4 221.6 Z" fill="#f8f9fa" stroke="#868e96" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M504.8 243.6 L135.6 456.8 L135.6 434.7 L504.8 221.6 Z" fill="#ffe8a3" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-233.6 243.6 L135.6 456.8 L135.6 434.7 L-233.6 221.6 Z" fill="#fff3bf" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M135.6 8.4 L504.8 221.6 L135.6 434.7 L-233.6 221.6 Z" fill="#fffdf5" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-308.9 221.6 L-421.9 286.8 L-421.9 208.5 L-308.9 143.3 Z" fill="#74c0fc" stroke="#1864ab" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-534.9 221.6 L-421.9 286.8 L-421.9 208.5 L-534.9 143.3 Z" fill="#a5d8ff" stroke="#1864ab" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-421.9 78.0 L-308.9 143.3 L-421.9 208.5 L-534.9 143.3 Z" fill="#e7f5ff" stroke="#1864ab" stroke-width="1.6" stroke-linejoin="round"/>
+<g transform="matrix(1.1 0.7 -1.1 0.7 -421.9 78.0)">
+    <rect x="14" y="18" width="72" height="58" rx="6" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <path d="M20 34 H80" stroke="#1864ab" stroke-width="4.5"/>
+    <circle cx="26" cy="26" r="2.6" fill="#4dabf7" stroke="none"/>
+    <circle cx="35" cy="26" r="2.6" fill="#74c0fc" stroke="none"/>
+    <rect x="24" y="44" width="50" height="6" rx="2" fill="#4dabf7" stroke="none"/>
+    <rect x="24" y="56" width="32" height="6" rx="2" fill="#d0ebff" stroke="none"/>
   </g>
-<path d="M-282.9 198.7 L-383.5 256.8 L-383.5 187.6 L-282.9 129.6 Z" fill="#74c0fc" stroke="#1864ab" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-484.0 198.7 L-383.5 256.8 L-383.5 187.6 L-484.0 129.6 Z" fill="#a5d8ff" stroke="#1864ab" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-383.5 71.5 L-282.9 129.6 L-383.5 187.6 L-484.0 129.6 Z" fill="#e7f5ff" stroke="#1864ab" stroke-width="1.4" stroke-linejoin="round"/>
-<g transform="matrix(1.0 0.6 -1.0 0.6 -383.5 71.5)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="16" y="20" width="68" height="56" rx="6" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <path d="M22 34 H78" stroke="#1864ab" stroke-width="4"/>
-    <circle cx="26" cy="27" r="2.4" fill="#4dabf7" stroke="none"/>
-    <circle cx="34" cy="27" r="2.4" fill="#74c0fc" stroke="none"/>
-    <circle cx="42" cy="27" r="2.4" fill="#a5d8ff" stroke="none"/>
-    <rect x="26" y="42" width="48" height="5" rx="2" fill="#4dabf7" stroke="none"/>
-    <rect x="26" y="54" width="32" height="5" rx="2" fill="#d0ebff" stroke="none"/>
+<path d="M62.8 221.6 L-50.2 286.8 L-50.2 202.7 L62.8 137.5 Z" fill="#4dabf7" stroke="#1864ab" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-163.2 221.6 L-50.2 286.8 L-50.2 202.7 L-163.2 137.5 Z" fill="#74c0fc" stroke="#1864ab" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-50.2 72.2 L62.8 137.5 L-50.2 202.7 L-163.2 137.5 Z" fill="#d0ebff" stroke="#1864ab" stroke-width="1.6" stroke-linejoin="round"/>
+<g transform="matrix(1.1 0.7 -1.1 0.7 -50.2 72.2)">
+    <rect x="34" y="12" width="10" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <rect x="56" y="12" width="10" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <rect x="26" y="28" width="48" height="34" rx="7" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <path d="M50 62 V84" stroke="#1864ab" stroke-width="4.5"/>
+    <path d="M38 74 H62" stroke="#1864ab" stroke-width="4.5"/>
   </g>
-<path d="M30.4 198.7 L-70.1 256.8 L-70.1 180.1 L30.4 122.0 Z" fill="#4dabf7" stroke="#1864ab" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-170.7 198.7 L-70.1 256.8 L-70.1 180.1 L-170.7 122.0 Z" fill="#74c0fc" stroke="#1864ab" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M-70.1 64.0 L30.4 122.0 L-70.1 180.1 L-170.7 122.0 Z" fill="#d0ebff" stroke="#1864ab" stroke-width="1.4" stroke-linejoin="round"/>
-<g transform="matrix(1.0 0.6 -1.0 0.6 -70.1 64.0)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="36" y="14" width="8" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <rect x="56" y="14" width="8" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <rect x="28" y="30" width="44" height="32" rx="7" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <path d="M50 62 V82" stroke="#1864ab" stroke-width="4"/>
-    <path d="M40 74 H60" stroke="#1864ab" stroke-width="4"/>
+<path d="M434.5 221.6 L321.5 286.8 L321.5 196.9 L434.5 131.7 Z" fill="#ffd43b" stroke="#e67700" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M208.5 221.6 L321.5 286.8 L321.5 196.9 L208.5 131.7 Z" fill="#ffe066" stroke="#e67700" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M321.5 66.4 L434.5 131.7 L321.5 196.9 L208.5 131.7 Z" fill="#fff3bf" stroke="#e67700" stroke-width="1.6" stroke-linejoin="round"/>
+<g transform="matrix(1.1 0.7 -1.1 0.7 321.5 66.4)">
+    <path d="M50 12 L82 26 V52 C82 70 50 88 50 88 C50 88 18 70 18 52 V26 Z" fill="#ffffff" stroke="#e67700" stroke-width="4.5"/>
+    <circle cx="50" cy="46" r="9" fill="none" stroke="#e67700" stroke-width="4.5"/>
+    <path d="M50 55 V70" stroke="#e67700" stroke-width="4.5"/>
   </g>
-<path d="M343.7 198.7 L243.2 256.8 L243.2 171.4 L343.7 113.4 Z" fill="#ffd43b" stroke="#e67700" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M142.6 198.7 L243.2 256.8 L243.2 171.4 L142.6 113.4 Z" fill="#ffe066" stroke="#e67700" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M243.2 55.3 L343.7 113.4 L243.2 171.4 L142.6 113.4 Z" fill="#fff3bf" stroke="#e67700" stroke-width="1.4" stroke-linejoin="round"/>
-<g transform="matrix(1.0 0.6 -1.0 0.6 243.2 55.3)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M50 14 L80 26 V50 C80 68 50 86 50 86 C50 86 20 68 20 50 V26 Z" fill="#ffffff" stroke="#e67700" stroke-width="4"/>
-    <circle cx="50" cy="46" r="8" fill="none" stroke="#e67700" stroke-width="4"/>
-    <path d="M50 54 V68" stroke="#e67700" stroke-width="4"/>
+<path d="M178.3 314.4 L105.5 356.4 L105.5 295.5 L178.3 253.5 Z" fill="#ffa8a8" stroke="#c92a2a" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M32.6 314.4 L105.5 356.4 L105.5 295.5 L32.6 253.5 Z" fill="#ffc9c9" stroke="#c92a2a" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M105.5 211.4 L178.3 253.5 L105.5 295.5 L32.6 253.5 Z" fill="#ffe3e3" stroke="#c92a2a" stroke-width="1.6" stroke-linejoin="round"/>
+<g transform="matrix(0.7 0.4 -0.7 0.4 105.5 211.4)">
+    <circle cx="34" cy="50" r="16" fill="#ffffff" stroke="#c92a2a" stroke-width="4.5"/>
+    <circle cx="34" cy="50" r="6" fill="none" stroke="#c92a2a" stroke-width="3.5"/>
+    <path d="M48 50 H86" stroke="#c92a2a" stroke-width="4.5"/>
+    <path d="M70 50 V64" stroke="#c92a2a" stroke-width="4.5"/>
+    <path d="M82 50 V62" stroke="#c92a2a" stroke-width="4.5"/>
   </g>
-<path d="M657.1 198.7 L556.5 256.8 L556.5 176.8 L657.1 118.8 Z" fill="#69db7c" stroke="#2b8a3e" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M456.0 198.7 L556.5 256.8 L556.5 176.8 L456.0 118.8 Z" fill="#8ce99a" stroke="#2b8a3e" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M556.5 60.8 L657.1 118.8 L556.5 176.8 L456.0 118.8 Z" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="1.4" stroke-linejoin="round"/>
-<g transform="matrix(1.0 0.6 -1.0 0.6 556.5 60.8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 38 L50 22 L82 38 L50 54 Z" fill="#ffffff" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M18 38 V66 L50 82 V54" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M82 38 V66 L50 82 V54" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M50 22 V54" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M34 30 L50 38 L66 30" stroke="#2b8a3e" stroke-width="3"/>
+<path d="M386.8 132.0 L321.5 169.7 L321.5 127.9 L386.8 90.2 Z" fill="#69db7c" stroke="#2b8a3e" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M256.2 131.9 L321.5 169.7 L321.5 127.9 L256.2 90.2 Z" fill="#8ce99a" stroke="#2b8a3e" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M321.5 52.5 L386.8 90.2 L321.5 127.9 L256.2 90.2 Z" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="1.6" stroke-linejoin="round"/>
+<g transform="matrix(0.7 0.4 -0.7 0.4 321.5 52.5)">
+    <path d="M16 40 L50 22 L84 40 L50 58 Z" fill="#ffffff" stroke="#2b8a3e" stroke-width="4.5"/>
+    <path d="M16 40 V68 L50 86 V58" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4.5"/>
+    <path d="M84 40 V68 L50 86 V58" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="4.5"/>
+    <path d="M50 22 V58" stroke="#2b8a3e" stroke-width="4.5"/>
   </g>
-<path d="M 800.4 115.0 L 800.4 198.7 A 69.4 40.1 0 0 0 939.3 198.7 L 939.3 115.0" fill="#dee2e6" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M 869.8 115.0 L 939.3 115.0 L 939.3 198.7 L 869.8 198.7 Z" fill="#ced4da" stroke="none"/>
-<ellipse cx="869.8" cy="198.7" rx="69.4" ry="40.1" fill="none" stroke="#495057" stroke-width="1.4"/>
-<ellipse cx="869.8" cy="138.5" rx="69.4" ry="40.1" fill="none" stroke="#495057" stroke-width="1.2" opacity="0.55"/>
-<ellipse cx="869.8" cy="115.0" rx="69.4" ry="40.1" fill="#f8f9fa" stroke="#495057" stroke-width="1.4"/>
-<ellipse cx="869.8" cy="126.2" rx="29.2" ry="16.8" fill="none" stroke="#495057" stroke-width="1.6"/>
-<path d="M198.8 364.8 L102.9 420.1 L102.9 354.2 L198.8 298.9 Z" fill="#ffc078" stroke="#e8590c" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M7.0 364.8 L102.9 420.1 L102.9 354.2 L7.0 298.9 Z" fill="#ffd8a8" stroke="#e8590c" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M102.9 243.5 L198.8 298.9 L102.9 354.2 L7.0 298.9 Z" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4" stroke-linejoin="round"/>
-<g transform="matrix(1.0 0.6 -1.0 0.6 102.9 243.5)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M34 44 V36 C34 26 66 26 66 36 V44" stroke="#e8590c" stroke-width="4"/>
-    <rect x="26" y="44" width="48" height="34" rx="6" fill="#ffffff" stroke="#e8590c" stroke-width="4"/>
-    <circle cx="50" cy="58" r="4" fill="#e8590c" stroke="none"/>
-    <path d="M50 62 V70" stroke="#e8590c" stroke-width="3"/>
-  </g>
-<line x1="-278.3" y1="197.1" x2="-187.4" y2="194.2" stroke="#345066" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M-175.4 193.9 L-188.0 200.0 L-188.3 188.6 Z" fill="#345066"/>
-<line x1="35.1" y1="197.1" x2="126.0" y2="194.2" stroke="#345066" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M138.0 193.9 L125.4 200.0 L125.0 188.6 Z" fill="#345066"/>
-<line x1="348.4" y1="197.1" x2="439.3" y2="194.2" stroke="#345066" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M451.3 193.9 L438.7 200.0 L438.3 188.6 Z" fill="#345066"/>
-<line x1="661.7" y1="197.1" x2="787.1" y2="195.6" stroke="#345066" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M799.1 195.5 L786.4 201.3 L786.3 189.9 Z" fill="#345066"/>
-<line x1="206.6" y1="83.0" x2="141.6" y2="59.0" stroke="#c92a2a" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M130.4 54.9 L144.3 53.9 L140.4 64.7 Z" fill="#c92a2a"/>
-<line x1="-121.0" y1="230.6" x2="79.2" y2="291.4" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="7 6"/>
-<path d="M90.7 294.9 L76.8 296.6 L80.1 285.7 Z" fill="#e8590c"/>
-    <line x1="-383.5" y1="129.6" x2="-533.5" y2="35.6" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="-383.5" cy="129.6" r="2.4" fill="#868e96"/>
-<text x="-533.5" y="51.6" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="-533.5" dy="-6" font-size="18" font-weight="700">Browser / SPA</tspan>
-<tspan x="-533.5" dy="20" font-size="13" font-weight="500" fill="#495057">Client</tspan>
-</text>
-<line x1="-70.1" y1="122.0" x2="-90.1" y2="14.0" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="-70.1" cy="122.0" r="2.4" fill="#868e96"/>
-<text x="-90.1" y="30.0" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="-90.1" dy="-6" font-size="18" font-weight="700">REST jwt/v1</tspan>
-<tspan x="-90.1" dy="20" font-size="13" font-weight="500" fill="#495057">WordPress REST API</tspan>
-</text>
-<line x1="243.2" y1="113.4" x2="253.2" y2="-10.6" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="243.2" cy="113.4" r="2.4" fill="#868e96"/>
-<text x="253.2" y="5.4" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="253.2" dy="-6" font-size="18" font-weight="700">JWT Auth Pro</tspan>
-<tspan x="253.2" dy="20" font-size="13" font-weight="500" fill="#495057">JuanMa_JWT_Auth_Pro</tspan>
-</text>
-<line x1="556.5" y1="118.8" x2="580.5" y2="6.8" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="556.5" cy="118.8" r="2.4" fill="#868e96"/>
-<text x="580.5" y="22.8" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="580.5" dy="-6" font-size="18" font-weight="700">Prefixed toolkit</tspan>
-<tspan x="580.5" dy="20" font-size="13" font-weight="500" fill="#495057">JuanmaJwtAuthPro\Vendor</tspan>
-</text>
-<line x1="869.8" y1="115.0" x2="1037.8" y2="91.0" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="869.8" cy="115.0" r="2.4" fill="#868e96"/>
-<text x="1037.8" y="107.0" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="1037.8" dy="-6" font-size="18" font-weight="700">jwt_refresh_tokens</tspan>
-<tspan x="1037.8" dy="20" font-size="13" font-weight="500" fill="#495057">refresh token hashes</tspan>
-</text>
-<line x1="102.9" y1="35.4" x2="82.9" y2="-58.6" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="102.9" cy="35.4" r="2.4" fill="#868e96"/>
-<text x="82.9" y="-42.6" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="82.9" dy="-6" font-size="18" font-weight="700">JMJAP_SECRET</tspan>
-<tspan x="82.9" dy="20" font-size="13" font-weight="500" fill="#495057">HS256 signing key</tspan>
-</text>
-<line x1="76.0" y1="404.6" x2="84.0" y2="434.6" stroke="#868e96" stroke-width="1.2"/>
-<circle cx="76.0" cy="404.6" r="2.4" fill="#868e96"/>
-<text x="84.0" y="450.6" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">
-<tspan x="84.0" dy="-6" font-size="18" font-weight="700">OAuth2 Auth Pro</tspan>
-<tspan x="84.0" dy="20" font-size="13" font-weight="500" fill="#495057">coexists on REST auth</tspan>
-</text>
-<text x="254.9" y="413.9" text-anchor="start" font-family="Inter, Liberation Sans, sans-serif" font-size="13" font-weight="650" fill="#e8590c">
-<tspan x="254.9" dy="0">other Bearer tokens</tspan>
-<tspan x="254.9" dy="16">pass through</tspan>
-</text>
-<text x="287.6" y="537.6" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="20" font-weight="700" fill="#495057" letter-spacing="2">WordPress</text>
+<path d="M 613.6 128.8 L 613.6 221.6 A 79.6 45.9 0 0 0 772.7 221.6 L 772.7 128.8" fill="#dee2e6" stroke="#495057" stroke-width="1.6"/>
+<path d="M 693.2 128.8 L 772.7 128.8 L 772.7 221.6 A 79.6 45.9 0 0 1 693.2 221.6 Z" fill="#ced4da" stroke="none"/>
+<ellipse cx="693.2" cy="128.8" rx="79.6" ry="45.9" fill="#f8f9fa" stroke="#495057" stroke-width="1.6"/>
+<ellipse cx="693.2" cy="149.4" rx="43.8" ry="25.3" fill="none" stroke="#495057" stroke-width="2"/>
+<line x1="-313.9" y1="222.7" x2="-174.2" y2="212.6" stroke="#1864ab" stroke-width="3" stroke-linecap="round"/>
+<path d="M-162.2 211.7 L-176.3 219.3 L-177.3 206.3 Z" fill="#1864ab"/>
+<line x1="57.8" y1="222.7" x2="197.5" y2="212.6" stroke="#345066" stroke-width="3" stroke-linecap="round"/>
+<path d="M209.5 211.7 L195.4 219.3 L194.4 206.3 Z" fill="#345066"/>
+<line x1="235.7" y1="233.8" x2="132.8" y2="253.5" stroke="#c92a2a" stroke-width="3" stroke-linecap="round"/>
+<path d="M121.1 255.8 L134.2 246.6 L136.6 259.4 Z" fill="#c92a2a"/>
+<line x1="427.0" y1="224.2" x2="596.8" y2="217.4" stroke="#495057" stroke-width="3" stroke-linecap="round"/>
+<path d="M608.8 216.9 L594.4 224.0 L593.9 211.0 Z" fill="#495057"/>
+    <text x="-421.9" y="65.3" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="22" font-weight="700" fill="#1c2b33"><tspan x="-421.9" dy="0">Browser / SPA</tspan><tspan x="-421.9" dy="28">JWT in memory</tspan><tspan x="-421.9" dy="28">HttpOnly cookie</tspan></text>
+<text x="-50.2" y="65.5" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="22" font-weight="700" fill="#1c2b33"><tspan x="-50.2" dy="0">REST jwt/v1</tspan></text>
+<text x="321.5" y="26.2" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="20" font-weight="700" fill="#1c2b33"><tspan x="321.5" dy="0">Prefixed toolkit</tspan><tspan x="321.5" dy="26">inside the plugin</tspan></text>
+<text x="899.4" y="169.2" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="20" font-weight="700" fill="#1c2b33"><tspan x="899.4" dy="0">jwt_refresh_tokens</tspan><tspan x="899.4" dy="26">WordPress database</tspan></text>
+<text x="-347.8" y="-3.2" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="32" font-weight="750" fill="#1864ab"><tspan x="-347.8" dy="0">Client</tspan></text>
+<text x="-74.4" y="518.8" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#c92a2a"><tspan x="-74.4" dy="0">JMJAP_SECRET</tspan><tspan x="-74.4" dy="24">wp-config.php</tspan></text>
+<text x="285.6" y="526.8" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="28" font-weight="750" fill="#e67700"><tspan x="285.6" dy="0">WordPress server</tspan></text>
+<text x="-236.1" y="252.9" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="22" font-weight="750" fill="#1864ab"><tspan x="-236.1" dy="0">HTTPS</tspan></text>
+<text x="563.8" y="250.9" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#495057"><tspan x="563.8" dy="0">plugin to DB</tspan></text>
+    <rect x="-590.2" y="681.0" width="18" height="18" rx="3" fill="#a5d8ff" stroke="#1864ab"/>
+<text x="-564.2" y="696.0" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="650" fill="#1c2b33">Client</text>
+<rect x="-470.2" y="681.0" width="18" height="18" rx="3" fill="#ffec99" stroke="#e67700"/>
+<text x="-444.2" y="696.0" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="650" fill="#1c2b33">Plugin</text>
+<rect x="-350.2" y="681.0" width="18" height="18" rx="3" fill="#b2f2bb" stroke="#2b8a3e"/>
+<text x="-324.2" y="696.0" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="650" fill="#1c2b33">Toolkit</text>
+<rect x="-219.2" y="681.0" width="18" height="18" rx="3" fill="#e9ecef" stroke="#868e96"/>
+<text x="-193.2" y="696.0" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="650" fill="#1c2b33">Database</text>
+<rect x="-77.2" y="681.0" width="18" height="18" rx="3" fill="#ffc9c9" stroke="#c92a2a"/>
+<text x="-51.2" y="696.0" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="650" fill="#1c2b33">Secret</text>
   </g>
 </svg>

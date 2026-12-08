@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const S = 54;
+const S = 58;
 const COS = Math.cos(Math.PI / 6);
 const SIN = 0.5;
 
@@ -19,10 +19,7 @@ function poly(points) {
 }
 
 function esc(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+  return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 function boxFaces(x, y, z, w, d, h, fill) {
@@ -30,11 +27,10 @@ function boxFaces(x, y, z, w, d, h, fill) {
   const right = [p(w, 0, 0), p(w, d, 0), p(w, d, h), p(w, 0, h)];
   const left = [p(0, d, 0), p(w, d, 0), p(w, d, h), p(0, d, h)];
   const top = [p(0, 0, h), p(w, 0, h), p(w, d, h), p(0, d, h)];
-  const stroke = fill.stroke;
   return [
-    `<path d="${poly(right)}" fill="${fill.right}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round"/>`,
-    `<path d="${poly(left)}" fill="${fill.left}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round"/>`,
-    `<path d="${poly(top)}" fill="${fill.top}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round"/>`,
+    `<path d="${poly(right)}" fill="${fill.right}" stroke="${fill.stroke}" stroke-width="1.6" stroke-linejoin="round"/>`,
+    `<path d="${poly(left)}" fill="${fill.left}" stroke="${fill.stroke}" stroke-width="1.6" stroke-linejoin="round"/>`,
+    `<path d="${poly(top)}" fill="${fill.top}" stroke="${fill.stroke}" stroke-width="1.6" stroke-linejoin="round"/>`,
   ].join('\n');
 }
 
@@ -47,53 +43,45 @@ function topMatrix(x, y, z, w, d, h) {
   return `matrix(${fmt(a)} ${fmt(b)} ${fmt(c)} ${fmt(dMat)} ${fmt(ox)} ${fmt(oy)})`;
 }
 
-function iconGroup(x, y, z, w, d, h, body) {
-  return `<g transform="${topMatrix(x, y, z, w, d, h)}" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
-}
-
 const icons = {
   browser: `
-    <rect x="16" y="20" width="68" height="56" rx="6" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <path d="M22 34 H78" stroke="#1864ab" stroke-width="4"/>
-    <circle cx="26" cy="27" r="2.4" fill="#4dabf7" stroke="none"/>
-    <circle cx="34" cy="27" r="2.4" fill="#74c0fc" stroke="none"/>
-    <circle cx="42" cy="27" r="2.4" fill="#a5d8ff" stroke="none"/>
-    <rect x="26" y="42" width="48" height="5" rx="2" fill="#4dabf7" stroke="none"/>
-    <rect x="26" y="54" width="32" height="5" rx="2" fill="#d0ebff" stroke="none"/>
+    <rect x="14" y="18" width="72" height="58" rx="6" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <path d="M20 34 H80" stroke="#1864ab" stroke-width="4.5"/>
+    <circle cx="26" cy="26" r="2.6" fill="#4dabf7" stroke="none"/>
+    <circle cx="35" cy="26" r="2.6" fill="#74c0fc" stroke="none"/>
+    <rect x="24" y="44" width="50" height="6" rx="2" fill="#4dabf7" stroke="none"/>
+    <rect x="24" y="56" width="32" height="6" rx="2" fill="#d0ebff" stroke="none"/>
   `,
   api: `
-    <rect x="36" y="14" width="8" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <rect x="56" y="14" width="8" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <rect x="28" y="30" width="44" height="32" rx="7" fill="#ffffff" stroke="#1864ab" stroke-width="4"/>
-    <path d="M50 62 V82" stroke="#1864ab" stroke-width="4"/>
-    <path d="M40 74 H60" stroke="#1864ab" stroke-width="4"/>
+    <rect x="34" y="12" width="10" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <rect x="56" y="12" width="10" height="18" rx="3" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <rect x="26" y="28" width="48" height="34" rx="7" fill="#ffffff" stroke="#1864ab" stroke-width="4.5"/>
+    <path d="M50 62 V84" stroke="#1864ab" stroke-width="4.5"/>
+    <path d="M38 74 H62" stroke="#1864ab" stroke-width="4.5"/>
   `,
   shield: `
-    <path d="M50 14 L80 26 V50 C80 68 50 86 50 86 C50 86 20 68 20 50 V26 Z" fill="#ffffff" stroke="#e67700" stroke-width="4"/>
-    <circle cx="50" cy="46" r="8" fill="none" stroke="#e67700" stroke-width="4"/>
-    <path d="M50 54 V68" stroke="#e67700" stroke-width="4"/>
+    <path d="M50 12 L82 26 V52 C82 70 50 88 50 88 C50 88 18 70 18 52 V26 Z" fill="#ffffff" stroke="#e67700" stroke-width="4.5"/>
+    <circle cx="50" cy="46" r="9" fill="none" stroke="#e67700" stroke-width="4.5"/>
+    <path d="M50 55 V70" stroke="#e67700" stroke-width="4.5"/>
   `,
   package: `
-    <path d="M18 38 L50 22 L82 38 L50 54 Z" fill="#ffffff" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M18 38 V66 L50 82 V54" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M82 38 V66 L50 82 V54" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M50 22 V54" stroke="#2b8a3e" stroke-width="4"/>
-    <path d="M34 30 L50 38 L66 30" stroke="#2b8a3e" stroke-width="3"/>
+    <path d="M16 40 L50 22 L84 40 L50 58 Z" fill="#ffffff" stroke="#2b8a3e" stroke-width="4.5"/>
+    <path d="M16 40 V68 L50 86 V58" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4.5"/>
+    <path d="M84 40 V68 L50 86 V58" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="4.5"/>
+    <path d="M50 22 V58" stroke="#2b8a3e" stroke-width="4.5"/>
   `,
   key: `
-    <circle cx="36" cy="50" r="16" fill="#ffffff" stroke="#c92a2a" stroke-width="4"/>
-    <circle cx="36" cy="50" r="6" fill="none" stroke="#c92a2a" stroke-width="3"/>
-    <path d="M50 50 H84" stroke="#c92a2a" stroke-width="4"/>
-    <path d="M72 50 V62" stroke="#c92a2a" stroke-width="4"/>
-    <path d="M82 50 V60" stroke="#c92a2a" stroke-width="4"/>
-  `,
-  oauth: `
-    <path d="M34 44 V36 C34 26 66 26 66 36 V44" stroke="#e8590c" stroke-width="4"/>
-    <rect x="26" y="44" width="48" height="34" rx="6" fill="#ffffff" stroke="#e8590c" stroke-width="4"/>
-    <circle cx="50" cy="58" r="4" fill="#e8590c" stroke="none"/>
-    <path d="M50 62 V70" stroke="#e8590c" stroke-width="3"/>
+    <circle cx="34" cy="50" r="16" fill="#ffffff" stroke="#c92a2a" stroke-width="4.5"/>
+    <circle cx="34" cy="50" r="6" fill="none" stroke="#c92a2a" stroke-width="3.5"/>
+    <path d="M48 50 H86" stroke="#c92a2a" stroke-width="4.5"/>
+    <path d="M70 50 V64" stroke="#c92a2a" stroke-width="4.5"/>
+    <path d="M82 50 V62" stroke="#c92a2a" stroke-width="4.5"/>
   `,
 };
+
+function iconGroup(x, y, z, w, d, h, name) {
+  return `<g transform="${topMatrix(x, y, z, w, d, h)}">${icons[name]}</g>`;
+}
 
 function cylinder(cx, cy, z, r, h, fill) {
   const rx = r * Math.SQRT2 * COS * S;
@@ -101,40 +89,27 @@ function cylinder(cx, cy, z, r, h, fill) {
   const [tx, ty] = proj(cx, cy, z + h);
   const [bx, by] = proj(cx, cy, z);
   const body = `M ${fmt(tx - rx)} ${fmt(ty)} L ${fmt(bx - rx)} ${fmt(by)} A ${fmt(rx)} ${fmt(ry)} 0 0 0 ${fmt(bx + rx)} ${fmt(by)} L ${fmt(tx + rx)} ${fmt(ty)}`;
-  const bandZ = z + h * 0.72;
-  const [mx, my] = proj(cx, cy, bandZ);
   return [
-    `<path d="${body}" fill="${fill.left}" stroke="${fill.stroke}" stroke-width="1.4" stroke-linejoin="round"/>`,
-    `<path d="M ${fmt(tx)} ${fmt(ty)} L ${fmt(tx + rx)} ${fmt(ty)} L ${fmt(bx + rx)} ${fmt(by)} L ${fmt(bx)} ${fmt(by)} Z" fill="${fill.right}" stroke="none"/>`,
-    `<ellipse cx="${fmt(bx)}" cy="${fmt(by)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="none" stroke="${fill.stroke}" stroke-width="1.4"/>`,
-    `<ellipse cx="${fmt(mx)}" cy="${fmt(my)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="none" stroke="${fill.stroke}" stroke-width="1.2" opacity="0.55"/>`,
-    `<ellipse cx="${fmt(tx)}" cy="${fmt(ty)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${fill.top}" stroke="${fill.stroke}" stroke-width="1.4"/>`,
-    `<ellipse cx="${fmt(tx)}" cy="${fmt(ty + ry * 0.28)}" rx="${fmt(rx * 0.42)}" ry="${fmt(ry * 0.42)}" fill="none" stroke="${fill.stroke}" stroke-width="1.6"/>`,
+    `<path d="${body}" fill="${fill.left}" stroke="${fill.stroke}" stroke-width="1.6"/>`,
+    `<path d="M ${fmt(tx)} ${fmt(ty)} L ${fmt(tx + rx)} ${fmt(ty)} L ${fmt(bx + rx)} ${fmt(by)} A ${fmt(rx)} ${fmt(ry)} 0 0 1 ${fmt(bx)} ${fmt(by)} Z" fill="${fill.right}" stroke="none"/>`,
+    `<ellipse cx="${fmt(tx)}" cy="${fmt(ty)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${fill.top}" stroke="${fill.stroke}" stroke-width="1.6"/>`,
+    `<ellipse cx="${fmt(tx)}" cy="${fmt(ty + ry * 0.45)}" rx="${fmt(rx * 0.55)}" ry="${fmt(ry * 0.55)}" fill="none" stroke="${fill.stroke}" stroke-width="2"/>`,
   ].join('\n');
 }
 
-function shadow(x, y, z, w, d) {
-  const p = (dx, dy) => proj(x + dx, y + dy, z);
-  const points = [p(0.15, 0.15), p(w + 0.2, 0.05), p(w + 0.15, d + 0.25), p(0.05, d + 0.2)];
-  return `<path d="${poly(points)}" fill="#1c2b33" opacity="0.08"/>`;
-}
-
-function arrow(from, to, color, dashed) {
+function arrow(from, to, color) {
   const [x1, y1] = proj(from[0], from[1], from[2]);
   const [x2, y2] = proj(to[0], to[1], to[2]);
   const angle = Math.atan2(y2 - y1, x2 - x1);
-  const head = 14;
-  const tipX = x2;
-  const tipY = y2;
-  const endX = x2 - Math.cos(angle) * (head - 2);
-  const endY = y2 - Math.sin(angle) * (head - 2);
+  const head = 16;
+  const endX = x2 - Math.cos(angle) * 12;
+  const endY = y2 - Math.sin(angle) * 12;
   const wing = 0.42;
-  const p1 = [tipX - Math.cos(angle - wing) * head, tipY - Math.sin(angle - wing) * head];
-  const p2 = [tipX - Math.cos(angle + wing) * head, tipY - Math.sin(angle + wing) * head];
-  const dash = dashed ? ' stroke-dasharray="7 6"' : '';
+  const p1 = [x2 - Math.cos(angle - wing) * head, y2 - Math.sin(angle - wing) * head];
+  const p2 = [x2 - Math.cos(angle + wing) * head, y2 - Math.sin(angle + wing) * head];
   return [
-    `<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(endX)}" y2="${fmt(endY)}" stroke="${color}" stroke-width="2.6" stroke-linecap="round"${dash}/>`,
-    `<path d="M${fmt(tipX)} ${fmt(tipY)} L${fmt(p1[0])} ${fmt(p1[1])} L${fmt(p2[0])} ${fmt(p2[1])} Z" fill="${color}"/>`,
+    `<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(endX)}" y2="${fmt(endY)}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`,
+    `<path d="M${fmt(x2)} ${fmt(y2)} L${fmt(p1[0])} ${fmt(p1[1])} L${fmt(p2[0])} ${fmt(p2[1])} Z" fill="${color}"/>`,
   ].join('\n');
 }
 
@@ -145,246 +120,193 @@ const theme = {
   toolkit: { top: '#d3f9d8', left: '#8ce99a', right: '#69db7c', stroke: '#2b8a3e' },
   db: { top: '#f8f9fa', left: '#dee2e6', right: '#ced4da', stroke: '#495057' },
   secret: { top: '#ffe3e3', left: '#ffc9c9', right: '#ffa8a8', stroke: '#c92a2a' },
-  oauth: { top: '#fff4e6', left: '#ffd8a8', right: '#ffc078', stroke: '#e8590c' },
-  platform: { top: '#f8fafc', left: '#e9ecef', right: '#dee2e6', stroke: '#adb5bd' },
-  pad: { top: '#f8fafc', left: '#e7f5ff', right: '#d0ebff', stroke: '#a5d8ff' },
+  clientPad: { top: '#f8fbff', left: '#d0ebff', right: '#a5d8ff', stroke: '#74c0fc' },
+  serverPad: { top: '#fffdf5', left: '#fff3bf', right: '#ffe8a3', stroke: '#f08c00' },
+  dbPad: { top: '#f8f9fa', left: '#e9ecef', right: '#dee2e6', stroke: '#868e96' },
 };
 
-const rowY = 8.2;
-const step = 3.35;
-const bw = 2.15;
-const bd = 2.15;
-const bh = 1.42;
-const base = 0.42;
+const row = 8.4;
+const step = 3.7;
+const bw = 2.25;
+const bd = 2.25;
+const base = 0.38;
 
-function centerAt(index) {
+function center(index) {
   const t = index * step;
-  return [t, rowY - t];
+  return [t, row - t];
 }
 
-const [bx, by] = centerAt(0);
-const [rx, ry] = centerAt(1);
-const [px, py] = centerAt(2);
-const [tx, ty] = centerAt(3);
-const [dx, dy] = centerAt(4);
+const [bx, by] = center(0);
+const [rx, ry] = center(1);
+const [px, py] = center(2);
+const [dx, dy] = center(3);
 
-const blocks = [
-  { id: 'browser', x: bx - bw / 2, y: by - bd / 2, z: base, w: bw, d: bd, h: 1.28, fill: theme.client, icon: 'browser', title: 'Browser / SPA', sub: 'Client' },
-  { id: 'rest', x: rx - bw / 2, y: ry - bd / 2, z: base, w: bw, d: bd, h: bh, fill: theme.rest, icon: 'api', title: 'REST jwt/v1', sub: 'WordPress REST API' },
-  { id: 'plugin', x: px - bw / 2, y: py - bd / 2, z: base, w: bw, d: bd, h: 1.58, fill: theme.plugin, icon: 'shield', title: 'JWT Auth Pro', sub: 'JuanMa_JWT_Auth_Pro' },
-  { id: 'toolkit', x: tx - bw / 2, y: ty - bd / 2, z: base, w: bw, d: bd, h: 1.48, fill: theme.toolkit, icon: 'package', title: 'Prefixed toolkit', sub: 'JuanmaJwtAuthPro\\Vendor' },
-];
-
-const db = {
-  id: 'db',
-  cx: dx,
-  cy: dy,
-  z: base,
-  r: 1.05,
-  h: 1.55,
-  fill: theme.db,
-  title: 'jwt_refresh_tokens',
-  sub: 'refresh token hashes',
+const browser = { x: bx - bw / 2, y: by - bd / 2, z: base, w: bw, d: bd, h: 1.35, fill: theme.client, icon: 'browser' };
+const rest = { x: rx - bw / 2, y: ry - bd / 2, z: base, w: bw, d: bd, h: 1.45, fill: theme.rest, icon: 'api' };
+const plugin = { x: px - bw / 2, y: py - bd / 2, z: base, w: bw, d: bd, h: 1.55, fill: theme.plugin, icon: 'shield' };
+const toolkit = {
+  x: plugin.x + 0.48,
+  y: plugin.y + 0.48,
+  z: base + plugin.h,
+  w: 1.3,
+  d: 1.3,
+  h: 0.72,
+  fill: theme.toolkit,
+  icon: 'package',
 };
-
 const secret = {
-  id: 'secret',
-  x: px - 4.15,
-  y: py - 1.15,
+  x: plugin.x - 0.15,
+  y: plugin.y + 4.15,
   z: base,
-  w: 1.35,
-  d: 1.35,
+  w: 1.45,
+  d: 1.45,
   h: 1.05,
   fill: theme.secret,
   icon: 'key',
-  title: 'JMJAP_SECRET',
-  sub: 'HS256 signing key',
 };
+const db = { cx: dx, cy: dy, z: base, r: 1.12, h: 1.6, fill: theme.db };
 
-const oauth = {
-  id: 'oauth',
-  x: px + 0.55,
-  y: py + 3.55,
-  z: base,
-  w: 2.05,
-  d: 2.05,
-  h: 1.22,
-  fill: theme.oauth,
-  icon: 'oauth',
-  title: 'OAuth2 Auth Pro',
-  sub: 'coexists on REST auth',
-};
+function padBox(items, margin) {
+  const minX = Math.min(...items.map((item) => item.x)) - margin;
+  const minY = Math.min(...items.map((item) => item.y)) - margin;
+  const maxX = Math.max(...items.map((item) => item.x + item.w)) + margin;
+  const maxY = Math.max(...items.map((item) => item.y + item.d)) + margin;
+  return { x: minX, y: minY, w: maxX - minX, d: maxY - minY };
+}
 
-const footprints = [...blocks, secret, oauth, { x: dx - 1.2, y: dy - 1.2, w: 2.4, d: 2.4 }];
-const wpItems = footprints.filter((item) => item !== blocks[0]);
-const minX = Math.min(...wpItems.map((item) => item.x)) - 1.15;
-const minY = Math.min(...wpItems.map((item) => item.y)) - 1.05;
-const maxX = Math.max(...wpItems.map((item) => item.x + item.w)) + 1.25;
-const maxY = Math.max(...wpItems.map((item) => item.y + item.d)) + 1.35;
+const clientPad = padBox([browser], 0.55);
+const serverPad = padBox([rest, plugin, secret], 0.7);
+const dbPad = { x: db.cx - 1.7, y: db.cy - 1.7, w: 3.4, d: 3.4 };
 
 const parts = [];
-const groundX0 = minX - 3.2;
-const groundY0 = minY - 2.4;
-const groundX1 = maxX + 1.6;
-const groundY1 = maxY + 2.2;
-
-function groundPoly(z) {
-  return poly([
-    proj(groundX0, groundY0, z),
-    proj(groundX1, groundY0, z),
-    proj(groundX1, groundY1, z),
-    proj(groundX0, groundY1, z),
-  ]);
-}
-
-parts.push(`<path d="${groundPoly(0)}" fill="#f3f6f9"/>`);
-const grid = [];
-for (let x = Math.ceil(groundX0); x <= groundX1; x += 1) {
-  const a = proj(x, groundY0, 0);
-  const b = proj(x, groundY1, 0);
-  grid.push(`<line x1="${fmt(a[0])}" y1="${fmt(a[1])}" x2="${fmt(b[0])}" y2="${fmt(b[1])}" stroke="#dde3ea" stroke-width="1"/>`);
-}
-for (let y = Math.ceil(groundY0); y <= groundY1; y += 1) {
-  const a = proj(groundX0, y, 0);
-  const b = proj(groundX1, y, 0);
-  grid.push(`<line x1="${fmt(a[0])}" y1="${fmt(a[1])}" x2="${fmt(b[0])}" y2="${fmt(b[1])}" stroke="#dde3ea" stroke-width="1"/>`);
-}
-parts.push(`<clipPath id="ground">${groundPoly(0).replace('Z', 'Z')}</clipPath>`);
-parts.push(`<g clip-path="url(#ground)">${grid.join('\n')}</g>`);
-
-const browser = blocks[0];
-parts.push(shadow(browser.x - 0.18, browser.y - 0.18, 0.02, browser.w + 0.7, browser.d + 0.7));
-parts.push(boxFaces(browser.x - 0.18, browser.y - 0.18, 0, browser.w + 0.36, browser.d + 0.36, base, theme.pad));
-
-parts.push(shadow(minX, minY, 0.02, maxX - minX, maxY - minY));
-parts.push(boxFaces(minX, minY, 0, maxX - minX, maxY - minY, base, theme.platform));
-
-const sortable = [
-  ...blocks.map((item) => ({ depth: item.x + item.y + item.w + item.d, draw: () => drawBlock(item) })),
-  { depth: secret.x + secret.y + secret.w + secret.d, draw: () => drawBlock(secret) },
-  { depth: oauth.x + oauth.y + oauth.w + oauth.d, draw: () => drawBlock(oauth) },
-  { depth: dx + dy + 2.2, draw: () => cylinder(db.cx, db.cy, db.z, db.r, db.h, db.fill) },
+const ground = [
+  proj(clientPad.x - 1.2, clientPad.y - 0.6, 0),
+  proj(dbPad.x + dbPad.w + 1.4, dbPad.y - 0.8, 0),
+  proj(dbPad.x + dbPad.w + 0.6, secret.y + secret.d + 2.4, 0),
+  proj(clientPad.x - 1.6, secret.y + secret.d + 2.2, 0),
 ];
-sortable.sort((a, b) => a.depth - b.depth);
-for (const item of sortable) parts.push(item.draw());
+parts.push(`<path d="${poly(ground)}" fill="#f4f7fb"/>`);
 
-function drawBlock(item) {
-  return [
-    boxFaces(item.x, item.y, item.z, item.w, item.d, item.h, item.fill),
-    iconGroup(item.x, item.y, item.z, item.w, item.d, item.h, icons[item.icon]),
-  ].join('\n');
+parts.push(boxFaces(clientPad.x, clientPad.y, 0, clientPad.w, clientPad.d, base, theme.clientPad));
+parts.push(boxFaces(dbPad.x, dbPad.y, 0, dbPad.w, dbPad.d, base, theme.dbPad));
+parts.push(boxFaces(serverPad.x, serverPad.y, 0, serverPad.w, serverPad.d, base, theme.serverPad));
+
+for (const block of [browser, rest, plugin, secret]) {
+  parts.push(boxFaces(block.x, block.y, block.z, block.w, block.d, block.h, block.fill));
+  parts.push(iconGroup(block.x, block.y, block.z, block.w, block.d, block.h, block.icon));
+}
+parts.push(boxFaces(toolkit.x, toolkit.y, toolkit.z, toolkit.w, toolkit.d, toolkit.h, toolkit.fill));
+parts.push(iconGroup(toolkit.x, toolkit.y, toolkit.z, toolkit.w, toolkit.d, toolkit.h, toolkit.icon));
+parts.push(cylinder(db.cx, db.cy, db.z, db.r, db.h, db.fill));
+
+const zLine = base + 0.08;
+parts.push(arrow([browser.x + browser.w + 0.05, browser.y + 0.15, zLine], [rest.x - 0.08, rest.y + rest.d - 0.1, zLine], '#1864ab'));
+parts.push(arrow([rest.x + rest.w + 0.05, rest.y + 0.15, zLine], [plugin.x - 0.08, plugin.y + plugin.d - 0.1, zLine], '#345066'));
+parts.push(arrow([plugin.x + plugin.w * 0.25, plugin.y + plugin.d + 0.02, zLine], [secret.x + secret.w * 0.2, secret.y - 0.02, secret.z + secret.h * 0.4], '#c92a2a'));
+parts.push(arrow(
+  [plugin.x + plugin.w + 0.05, plugin.y + 0.2, zLine],
+  [db.cx - db.r * 0.75, db.cy + db.r * 0.75, zLine],
+  '#495057',
+));
+
+const labels = [];
+function addLabel(anchor, dx, dy, lines, size, weight, fill) {
+  labels.push({ x: anchor[0] + dx, y: anchor[1] + dy, lines, size, weight, fill });
 }
 
-const zArrow = base + 0.06;
-function edgeOut(item) {
-  return [item.x + item.w + 0.08, item.y - 0.02, zArrow];
-}
-function edgeIn(item) {
-  return [item.x - 0.08, item.y + item.d + 0.02, zArrow];
-}
+const topOf = (block) => proj(block.x + block.w / 2, block.y + block.d / 2, block.z + block.h);
+addLabel(topOf(browser), 0, -78, ['Browser / SPA', 'JWT in memory', 'HttpOnly cookie'], 22, 700, '#1c2b33');
+addLabel(topOf(rest), 0, -72, ['REST jwt/v1'], 22, 700, '#1c2b33');
+addLabel(topOf(toolkit), 0, -64, ['Prefixed toolkit', 'inside the plugin'], 20, 700, '#1c2b33');
+addLabel(proj(db.cx + db.r, db.cy, db.z + db.h), 150, 8, ['jwt_refresh_tokens', 'WordPress database'], 20, 700, '#1c2b33');
 
-const chain = [blocks[0], blocks[1], blocks[2], blocks[3]];
-for (let i = 0; i < chain.length - 1; i += 1) {
-  parts.push(arrow(edgeOut(chain[i]), edgeIn(chain[i + 1]), '#345066', false));
-}
-const dbIn = [db.cx - db.r * 0.72, db.cy + db.r * 0.72, zArrow];
-parts.push(arrow(edgeOut(blocks[3]), dbIn, '#345066', false));
-
-const pluginTop = [blocks[2].x + 0.12, blocks[2].y + blocks[2].d * 0.42, blocks[2].z + blocks[2].h];
-const secretTop = [secret.x + secret.w - 0.02, secret.y + secret.d * 0.55, secret.z + secret.h];
-parts.push(arrow(pluginTop, secretTop, '#c92a2a', false));
-
-const restFront = [blocks[1].x + blocks[1].w * 0.55, blocks[1].y + blocks[1].d + 0.12, zArrow];
-const oauthBack = [oauth.x + 0.15, oauth.y + oauth.d * 0.2, oauth.z + oauth.h * 0.45];
-parts.push(arrow(restFront, oauthBack, '#e8590c', true));
-
-const labels = [
-  { anchor: topCenter(blocks[0]), dx: -150, dy: -78, title: blocks[0].title, sub: blocks[0].sub, anchorSide: 'left' },
-  { anchor: topCenter(blocks[1]), dx: -20, dy: -92, title: blocks[1].title, sub: blocks[1].sub, anchorSide: 'above' },
-  { anchor: topCenter(blocks[2]), dx: 10, dy: -108, title: blocks[2].title, sub: blocks[2].sub, anchorSide: 'above' },
-  { anchor: topCenter(blocks[3]), dx: 24, dy: -96, title: blocks[3].title, sub: blocks[3].sub, anchorSide: 'above' },
-  { anchor: proj(db.cx, db.cy, db.z + db.h), dx: 168, dy: -8, title: db.title, sub: db.sub, anchorSide: 'right' },
-  { anchor: topCenter(secret), dx: -20, dy: -78, title: secret.title, sub: secret.sub, anchorSide: 'above' },
-  { anchor: proj(oauth.x + oauth.w * 0.72, oauth.y + oauth.d, oauth.z), dx: 8, dy: 46, title: oauth.title, sub: oauth.sub, anchorSide: 'below' },
-];
-
-function topCenter(item) {
-  return proj(item.x + item.w / 2, item.y + item.d / 2, item.z + item.h);
-}
+const clientTitle = proj(clientPad.x + clientPad.w / 2, clientPad.y, base + 0.9);
+addLabel(clientTitle, -10, -124, ['Client'], 32, 750, '#1864ab');
+const frontTip = proj(serverPad.x + serverPad.w, serverPad.y + serverPad.d, 0);
+addLabel(frontTip, -210, 62, ['JMJAP_SECRET', 'wp-config.php'], 18, 700, '#c92a2a');
+addLabel(frontTip, 150, 70, ['WordPress server'], 28, 750, '#e67700');
+const https = proj((browser.x + browser.w + rest.x) / 2, (browser.y + rest.y + rest.d) / 2, zLine);
+addLabel(https, 0, 36, ['HTTPS'], 22, 750, '#1864ab');
+const dbLink = proj((plugin.x + plugin.w + db.cx) / 2, (plugin.y + db.cy) / 2, zLine);
+addLabel(dbLink, 0, 34, ['plugin to DB'], 18, 700, '#495057');
 
 const labelSvg = [];
+const boxes = [];
 for (const label of labels) {
-  const lx = label.anchor[0] + label.dx;
-  const ly = label.anchor[1] + label.dy;
+  const widths = label.lines.map((line) => line.length * label.size * 0.56);
+  const width = Math.max(...widths);
+  const lineH = label.size + 6;
+  const height = label.lines.length * lineH;
+  boxes.push({
+    x: label.x - width / 2,
+    y: label.y - lineH,
+    w: width,
+    h: height,
+    text: label.lines.join(' '),
+  });
+  const tspans = label.lines
+    .map((line, index) => `<tspan x="${fmt(label.x)}" dy="${index === 0 ? 0 : lineH}">${esc(line)}</tspan>`)
+    .join('');
   labelSvg.push(
-    `<line x1="${fmt(label.anchor[0])}" y1="${fmt(label.anchor[1])}" x2="${fmt(lx)}" y2="${fmt(ly - 16)}" stroke="#868e96" stroke-width="1.2"/>`,
-    `<circle cx="${fmt(label.anchor[0])}" cy="${fmt(label.anchor[1])}" r="2.4" fill="#868e96"/>`,
-    `<text x="${fmt(lx)}" y="${fmt(ly)}" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" fill="#1c2b33">`,
-    `<tspan x="${fmt(lx)}" dy="-6" font-size="18" font-weight="700">${esc(label.title)}</tspan>`,
-    `<tspan x="${fmt(lx)}" dy="20" font-size="13" font-weight="500" fill="#495057">${esc(label.sub)}</tspan>`,
-    `</text>`,
+    `<text x="${fmt(label.x)}" y="${fmt(label.y)}" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="${label.size}" font-weight="${label.weight}" fill="${label.fill}">${tspans}</text>`,
   );
 }
 
-const note = proj(oauth.x + oauth.w + 1.55, oauth.y + 0.35, base + 0.04);
-labelSvg.push(
-  `<text x="${fmt(note[0])}" y="${fmt(note[1])}" text-anchor="start" font-family="Inter, Liberation Sans, sans-serif" font-size="13" font-weight="650" fill="#e8590c">`,
-  `<tspan x="${fmt(note[0])}" dy="0">${esc('other Bearer tokens')}</tspan>`,
-  `<tspan x="${fmt(note[0])}" dy="16">${esc('pass through')}</tspan>`,
-  `</text>`,
-);
-
-const plate = proj(maxX - 2.4, maxY - 1.15, base);
-labelSvg.push(
-  `<text x="${fmt(plate[0])}" y="${fmt(plate[1])}" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="20" font-weight="700" fill="#495057" letter-spacing="2">WordPress</text>`,
-);
-
-let minPX = Infinity;
-let minPY = Infinity;
-let maxPX = -Infinity;
-let maxPY = -Infinity;
+let minX = Infinity;
+let minY = Infinity;
+let maxX = -Infinity;
+let maxY = -Infinity;
 function consider(x, y) {
-  minPX = Math.min(minPX, x);
-  maxPX = Math.max(maxPX, x);
-  minPY = Math.min(minPY, y);
-  maxPY = Math.max(maxPY, y);
+  minX = Math.min(minX, x);
+  maxX = Math.max(maxX, x);
+  minY = Math.min(minY, y);
+  maxY = Math.max(maxY, y);
 }
-for (const item of [...blocks, secret, oauth]) {
-  for (const dx of [0, item.w]) {
-    for (const dy of [0, item.d]) {
-      for (const dz of [0, item.h]) {
-        const p = proj(item.x + dx, item.y + dy, item.z + dz);
+for (const point of ground) consider(point[0], point[1]);
+for (const block of [browser, rest, plugin, toolkit, secret, clientPad, serverPad, dbPad]) {
+  for (const dx of [0, block.w]) {
+    for (const dy of [0, block.d]) {
+      for (const dz of [0, block.h || base]) {
+        const p = proj(block.x + dx, block.y + dy, (block.z || 0) + dz);
         consider(p[0], p[1]);
       }
     }
   }
 }
-for (const corner of [
-  proj(groundX0, groundY0, 0),
-  proj(groundX1, groundY1, 0),
-  proj(minX, minY, base),
-  proj(maxX, maxY, 0),
-]) {
-  consider(corner[0], corner[1]);
+for (const box of boxes) {
+  consider(box.x, box.y);
+  consider(box.x + box.w, box.y + box.h);
 }
-for (const label of labels) {
-  consider(label.anchor[0] + label.dx - 120, label.anchor[1] + label.dy - 28);
-  consider(label.anchor[0] + label.dx + 120, label.anchor[1] + label.dy + 22);
-}
-consider(note[0] - 8, note[1] - 16);
-consider(note[0] + 160, note[1] + 28);
-consider(plate[0] - 90, plate[1] - 18);
-consider(plate[0] + 90, plate[1] + 14);
+consider(0, maxY + 36);
 
-const pad = 36;
-const width = maxPX - minPX + pad * 2;
-const height = maxPY - minPY + pad * 2;
+const legend = [
+  ['#a5d8ff', '#1864ab', 'Client'],
+  ['#ffec99', '#e67700', 'Plugin'],
+  ['#b2f2bb', '#2b8a3e', 'Toolkit'],
+  ['#e9ecef', '#868e96', 'Database'],
+  ['#ffc9c9', '#c92a2a', 'Secret'],
+];
+const legendY = maxY + 28;
+let legendX = minX;
+const legendParts = [];
+for (const [fill, stroke, name] of legend) {
+  legendParts.push(`<rect x="${fmt(legendX)}" y="${fmt(legendY)}" width="18" height="18" rx="3" fill="${fill}" stroke="${stroke}"/>`);
+  legendParts.push(`<text x="${fmt(legendX + 26)}" y="${fmt(legendY + 15)}" font-family="Inter, Liberation Sans, sans-serif" font-size="18" font-weight="650" fill="#1c2b33">${esc(name)}</text>`);
+  legendX += 26 + name.length * 11 + 28;
+}
+consider(minX, legendY);
+consider(legendX, legendY + 24);
+
+const pad = 32;
+const width = maxX - minX + pad * 2;
+const height = maxY - minY + pad * 2 + 8;
 const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${fmt(width)}" height="${fmt(height)}" viewBox="0 0 ${fmt(width)} ${fmt(height)}">
   <rect width="100%" height="100%" fill="#ffffff"/>
-  <g transform="translate(${fmt(pad - minPX)} ${fmt(pad - minPY)})">
+  <g transform="translate(${fmt(pad - minX)} ${fmt(pad - minY)})">
     ${parts.join('\n')}
     ${labelSvg.join('\n')}
+    ${legendParts.join('\n')}
   </g>
 </svg>
 `;
@@ -392,3 +314,11 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
 const out = join(dirname(fileURLToPath(import.meta.url)), 'architecture.svg');
 writeFileSync(out, svg);
 console.log(out, width.toFixed(0), height.toFixed(0));
+for (let i = 0; i < boxes.length; i += 1) {
+  for (let j = i + 1; j < boxes.length; j += 1) {
+    const a = boxes[i];
+    const b = boxes[j];
+    const hit = a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    if (hit) console.log('overlap', a.text, '|', b.text);
+  }
+}

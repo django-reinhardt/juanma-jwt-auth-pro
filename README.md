@@ -27,9 +27,9 @@ a release asset or other built zip. Then uncomment:
 
 Modern JWT authentication with short-lived access tokens and HTTP-only refresh tokens (with rotation) for the WordPress REST API. Built for SPAs, mobile apps and headless WordPress.
 
-![Browser, REST jwt/v1, the plugin, the prefixed toolkit, the refresh-token table, and OAuth2 Auth Pro beside them](DOCS/diagrams/isometric/architecture.png)
+![Client browser, the WordPress server with REST jwt/v1 and the plugin, the prefixed toolkit, JMJAP_SECRET, and the refresh-token table](DOCS/diagrams/isometric/architecture.png)
 
-The browser calls `jwt/v1`. The plugin uses the Strauss-prefixed toolkit. OAuth2 Auth Pro sits beside that path and only sees Bearer tokens this plugin does not claim. [Diagrams and the token-lifecycle animation](DOCS/diagrams.md).
+The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses the Strauss-prefixed toolkit and `JMJAP_SECRET` from `wp-config.php`. Refresh-token hashes live in the WordPress database. A Bearer token this plugin did not issue is left unchanged for other auth handlers. [Diagrams and the token-lifecycle animation](DOCS/diagrams.md).
 
 > Available on WordPress.org: https://wordpress.org/plugins/juanma-jwt-auth-pro/
 

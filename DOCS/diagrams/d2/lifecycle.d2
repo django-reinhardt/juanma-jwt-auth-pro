@@ -2,28 +2,46 @@
 
 direction: right
 
-client: Client { class: client }
-plugin: JuanMa_JWT_Auth_Pro { class: plugin }
-db: "{prefix}jwt_refresh_tokens" { class: database; shape: cylinder }
+client: "Client · browser / SPA" {
+  style.fill: "#e7f5ff"
+  style.stroke: "#1c7ed6"
+  spa: "Browser / SPA" { class: client }
+}
+
+server: "Server · WordPress" {
+  style.fill: "#fff9db"
+  style.stroke: "#f08c00"
+  plugin: "JuanMa JWT Auth Pro" { class: plugin }
+}
+
+data: "WordPress database" {
+  style.fill: "#f1f3f5"
+  style.stroke: "#868e96"
+  table: "{prefix}jwt_refresh_tokens" {
+    shape: cylinder
+    class: database
+  }
+}
+
 note: Start { class: toolkit }
 
-client -> plugin
-plugin -> db
+client.spa -> server.plugin: HTTPS
+server.plugin -> data.table
 
 steps: {
   1: {
-    note.label: "1. Login\nPOST /jwt/v1/token"
+    note.label: "1. Login\nPOST /jwt/v1/token over HTTPS"
     note.class: client
   }
   2: {
-    note.label: "2. Issued\nHS256 JWT and HttpOnly cookie"
+    note.label: "2. Issued\nJWT in memory, HttpOnly cookie in the browser"
     note.class: plugin
-    plugin -> client: wp_jwt_refresh_token
+    server.plugin -> client.spa: Set-Cookie
   }
   3: {
     note.label: "3. Authenticated request\nAuthorization Bearer"
     note.class: client
-    client -> plugin: Bearer access JWT
+    client.spa -> server.plugin: Bearer access JWT
   }
   4: {
     note.label: "4. Access token reaches exp"
@@ -32,18 +50,18 @@ steps: {
   5: {
     note.label: "5. POST /jwt/v1/refresh\nold row revoked, new cookie"
     note.class: plugin
-    plugin -> db: rotate
+    server.plugin -> data.table: rotate
   }
   6: {
     note.label: "6. Reuse the old refresh cookie\n401 invalid_refresh_token"
     note.class: secret
   }
   7: {
-    note.label: "7. Admin revoke\nrefresh fails, access JWT valid until exp"
+    note.label: "7. Admin revoke on the server\nrefresh fails, access JWT valid until exp"
     note.class: database
   }
   8: {
-    note.label: "8. POST /jwt/v1/logout\ncookie cleared, 200"
+    note.label: "8. POST /jwt/v1/logout\nbrowser cookie cleared, 200"
     note.class: plugin
   }
 }
