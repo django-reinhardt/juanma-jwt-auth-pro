@@ -90,7 +90,7 @@ define( 'JMJAP_ACCESS_TTL', 3600 );      // access token, seconds
 define( 'JMJAP_REFRESH_TTL', 2592000 );  // refresh token, seconds (30 days)
 ```
 
-Cookie attributes (SameSite/Secure/path) and CORS origins are covered in the docs below.
+The refresh cookie is `wp_jwt_refresh_token` (HttpOnly). Development HTTP uses `SameSite=Lax` without `Secure`: another port on the same host is same-site, so a localhost SPA works. `SameSite=None` is sent only together with `Secure`, and only for a cross-site HTTPS request. Production uses `SameSite=Strict`, `Secure`, and `Path=/wp-json/` when pretty permalinks are enabled. Plain permalinks (`?rest_route=`) use `Path=/`, because `/wp-json/` would not match that URL. See [Cookie configuration](DOCS/cookie-configuration.md).
 
 ## Documentation
 
@@ -107,7 +107,7 @@ Cookie attributes (SameSite/Secure/path) and CORS origins are covered in the doc
 
 - WordPress 6.2+ (tested up to 7.2)
 - PHP 7.4+
-- HTTPS in production (required for cross-origin refresh-token cookies)
+- HTTPS in production and staging. Secure refresh cookies are dropped on plain HTTP. Localhost HTTP works for a same-site frontend, including another port on that host.
 
 ## Related
 

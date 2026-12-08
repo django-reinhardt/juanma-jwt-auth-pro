@@ -298,6 +298,85 @@ if ( ! function_exists( 'remove_all_filters' ) ) {
 	}
 }
 
+if ( ! function_exists( 'has_filter' ) ) {
+	/**
+	 * @param string $tag      Hook name.
+	 * @param mixed  $callback Callback, or false for any callback.
+	 * @return int|bool Priority, or false when the hook is missing.
+	 */
+	function has_filter( $tag, $callback = false ) {
+		if ( empty( $GLOBALS['jmjap_test_filters'][ $tag ] ) ) {
+			return false;
+		}
+		if ( false === $callback ) {
+			return true;
+		}
+		foreach ( $GLOBALS['jmjap_test_filters'][ $tag ] as $priority => $callbacks ) {
+			foreach ( $callbacks as $registered ) {
+				if ( $registered === $callback ) {
+					return (int) $priority;
+				}
+			}
+		}
+		return false;
+	}
+}
+
+if ( ! function_exists( 'has_action' ) ) {
+	/**
+	 * @param string $tag      Hook name.
+	 * @param mixed  $callback Callback, or false for any callback.
+	 * @return int|bool
+	 */
+	function has_action( $tag, $callback = false ) {
+		return has_filter( $tag, $callback );
+	}
+}
+
+if ( ! function_exists( 'is_ssl' ) ) {
+	/**
+	 * WordPress is_ssl() does not read X-Forwarded-Proto.
+	 *
+	 * @return bool
+	 */
+	function is_ssl() {
+		if ( isset( $_SERVER['HTTPS'] ) ) {
+			$https = strtolower( (string) $_SERVER['HTTPS'] );
+			if ( 'on' === $https || '1' === $https ) {
+				return true;
+			}
+		} elseif ( isset( $_SERVER['SERVER_PORT'] ) && '443' === (string) $_SERVER['SERVER_PORT'] ) {
+			return true;
+		}
+		return false;
+	}
+}
+
+if ( ! function_exists( 'wp_get_environment_type' ) ) {
+	/**
+	 * WordPress 5.5+ environment type. Unset values default to production.
+	 *
+	 * @return string
+	 */
+	function wp_get_environment_type() {
+		$current = '';
+		if ( function_exists( 'getenv' ) ) {
+			$from_env = getenv( 'WP_ENVIRONMENT_TYPE' );
+			if ( is_string( $from_env ) && '' !== $from_env ) {
+				$current = $from_env;
+			}
+		}
+		if ( defined( 'WP_ENVIRONMENT_TYPE' ) && WP_ENVIRONMENT_TYPE ) {
+			$current = WP_ENVIRONMENT_TYPE;
+		}
+		$allowed = array( 'local', 'development', 'staging', 'production' );
+		if ( ! in_array( $current, $allowed, true ) ) {
+			$current = 'production';
+		}
+		return $current;
+	}
+}
+
 if ( ! function_exists( 'apply_filters' ) ) {
 	/**
 	 * @param string $tag   Hook name.

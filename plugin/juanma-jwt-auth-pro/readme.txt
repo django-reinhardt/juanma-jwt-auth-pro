@@ -84,7 +84,9 @@ JWT Auth Pro implements modern security best practices with short-lived access t
 
 = Is HTTPS required? =
 
-HTTPS is required in production so cross-origin refresh-token cookies can be sent (`SameSite=None` requires `Secure`). Localhost HTTP is supported for development.
+HTTPS is required in production and staging. Those environments mark the refresh cookie `Secure`, and browsers drop that cookie on plain HTTP, so login can succeed and refresh then returns `missing_refresh_token`. An https home URL counts as HTTPS. `X-Forwarded-Proto` and `X-Forwarded-Ssl` are ignored unless `juanma_jwt_auth_pro_trust_forwarded_https` returns true or `REMOTE_ADDR` is listed in `juanma_jwt_auth_pro_trusted_proxies`.
+
+Localhost HTTP is supported for development with `SameSite=Lax` (another port on the same host is same-site). `SameSite=None` is only sent with `Secure`, on cross-site HTTPS. A cross-site SPA cannot store the refresh cookie over plain HTTP.
 
 = Can I use this with mobile apps? =
 
@@ -113,6 +115,9 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 
 = Unreleased =
 * Sessions screen to list and revoke refresh-token sessions. Revoking blocks refresh; existing access tokens stay valid until they expire.
+* SameSite and Secure follow wp-rest-auth-toolkit 1.3.0. Development HTTP uses `SameSite=Lax`. `SameSite=None; Secure` is used only for cross-site HTTPS.
+* Site Health and an admin notice warn when production or staging is not HTTPS. `POST /jwt/v1/refresh` explains a missing cookie when the browser would have dropped it. Forwarded HTTPS headers count only when the site opts in.
+* Production cookie path is `/wp-json/` with pretty permalinks, and `/` with plain permalinks.
 
 = 1.0.0 =
 * Initial release

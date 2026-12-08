@@ -208,15 +208,16 @@ Cookie is only sent to URLs matching this path.
 
 **Examples:**
 - `Path=/` - Sent to all URLs on the domain
-- `Path=/wp-json/jwt/v1/` - Only sent to JWT endpoints
+- `Path=/wp-json/` - Sent to the REST API when pretty permalinks are on. Not sent to `/?rest_route=`.
 
 **Security benefit:**
 - Restricts cookie exposure to specific endpoints
 - Reduces attack surface
 
 **Auto-detection:**
-- **Development:** `/` (broad access)
-- **Staging/Production:** `/wp-json/jwt/v1/` (restricted)
+- **Development and staging:** `/`
+- **Production, pretty permalinks:** `/wp-json/` (or `/blog/wp-json/` in a subdirectory)
+- **Production, plain permalinks:** `/` so `/?rest_route=` receives the cookie
 
 **Configuration:**
 - Override with constant `JWT_AUTH_COOKIE_PATH` or filter `jwt_auth_cookie_path`
@@ -272,55 +273,49 @@ After 30 days, browser automatically deletes the cookie.
 
 ### How Environments Are Detected
 
-The plugin uses `JWT_Cookie_Config::detect_environment()` to determine your environment:
+`JuanMa_JWT_Auth_Pro_Cookie_Config::get_environment()` returns the wp-rest-auth-toolkit 1.3.0 environment:
 
-#### Development Indicators
-
-Environment = **"development"** if **any** of these match:
-- Domain is `localhost`, `127.0.0.1`, or `::1`
-- Domain ends with `.local` (e.g., `wordpress.local`)
-- Domain ends with `.test` (e.g., `wordpress.test`)
-- Domain ends with `.localhost` (e.g., `wordpress.localhost`)
-- `WP_DEBUG` constant is `true`
-
-#### Staging Indicators
-
-Environment = **"staging"** if domain contains:
-- `staging` (e.g., `staging.example.com`)
-- `dev` (e.g., `dev.example.com`)
-- `test` (e.g., `test.example.com`)
-
-#### Production
-
-Environment = **"production"** if none of the above match.
+1. An explicit `WP_ENVIRONMENT_TYPE` constant or environment variable. `local` maps to development and wins even on localhost.
+2. If that is unset, WordPress 5.5+ still returns `production` from `wp_get_environment_type()`. That default is ignored. Then:
+   - **development** when the host is `localhost`, `127.0.0.1`, `::1`, or ends with `.local`, `.test`, or `.localhost`, or when `WP_DEBUG` is true
+   - **staging** when the host contains `staging`, `dev`, or `test`
+   - **production** otherwise
 
 ### Environment-Specific Defaults
 
-```php
-Development (localhost, .local, .test):
-  SameSite: None    // Allow cross-domain (SPA on different port)
-  Secure: is_ssl()  // true if HTTPS, false if HTTP
-  Path: /           // Broad path for debugging
-  Domain: ""        // Current domain only
+Another port on the same host is same-site. `SameSite=None` is used only with `Secure`, and only for a cross-site HTTPS request. It is never sent without `Secure`, including on localhost.
 
-Staging (dev.example.com):
-  SameSite: Lax     // Relaxed for testing
-  Secure: true      // Always require HTTPS
-  Path: /wp-json/jwt/v1/  // Restricted path
-  Domain: ""        // Current domain only
+```text
+Development (localhost, .local, .test), HTTP, same-site:
+  SameSite: Lax
+  Secure: false
+  Path: /
 
-Production (example.com):
-  SameSite: Strict  // Maximum security
-  Secure: true      // Always require HTTPS
-  Path: /wp-json/jwt/v1/  // Restricted path
-  Domain: ""        // Current domain only
+Development, HTTPS, cross-site (different site, not just another port):
+  SameSite: None
+  Secure: true
+  Path: /
+
+Staging:
+  SameSite: Lax (None + Secure when the request is cross-site HTTPS)
+  Secure: true
+  Path: /
+
+Production, pretty permalinks, same-site:
+  SameSite: Strict
+  Secure: true
+  Path: /wp-json/
+
+Production, plain permalinks (?rest_route=):
+  SameSite: Strict
+  Secure: true
+  Path: /
 ```
 
 ### Overriding Environment Detection
 
-You can force a specific environment using the `wp_get_environment_type()` function (WordPress 5.5+):
+Force the environment in `wp-config.php`. This is required if a public site also sets `WP_DEBUG`, because `WP_DEBUG` selects development when `WP_ENVIRONMENT_TYPE` is unset.
 
-**In wp-config.php:**
 ```php
 define('WP_ENVIRONMENT_TYPE', 'development');
 // Options: 'local', 'development', 'staging', 'production'
@@ -458,20 +453,20 @@ Backend:  https://api.example.com
 
 ```
 Cookie Settings:
-  SameSite: None (Cross-site allowed)
+  SameSite: Strict (these hosts share example.com, so they are same-site)
   Secure: Enabled (HTTPS required)
-  Path: /wp-json/jwt/v1/
-  Domain: auto
+  Path: /wp-json/
+  Domain: (empty)
 
 General Settings:
   CORS Allowed Origins:
     https://app.example.com
 ```
 
-**Why SameSite=None in production?**
-- Frontend and backend are on **different domains**
-- Browser treats them as cross-site
-- `SameSite=None` is required for cross-domain cookies
+**Why not SameSite=None here?**
+- `app.example.com` and `api.example.com` are the same site
+- A credentialed fetch still sends `SameSite=Strict` cookies to `api.example.com`
+- `SameSite=None` with `Secure` is for a different site, such as `https://spa.vercel.app`
 
 **Frontend Configuration:**
 
@@ -501,7 +496,7 @@ Backend:  https://example.com/wp-json (WordPress)
 Cookie Settings:
   SameSite: Strict (Maximum security)
   Secure: Enabled (HTTPS required)
-  Path: /wp-json/jwt/v1/
+  Path: /wp-json/
   Domain: auto
 
 General Settings:
@@ -573,18 +568,12 @@ General Settings:
 
 Look for:
 ```
-Cookie "wp_jwt_refresh_token" has been rejected because it is in a
-cross-site context and its "SameSite" is "None" and "Secure" is false.
+This attempt to set a cookie via a Set-Cookie header was blocked because
+it had the "SameSite=None" attribute but did not have the "Secure"
+attribute, which is required in order to use "SameSite=None".
 ```
 
-**Solution:** Enable Secure attribute via constant or filter
-```php
-// wp-config.php
-define('JWT_AUTH_COOKIE_SECURE', true);
-
-// Or via filter
-add_filter('jwt_auth_cookie_secure', '__return_true');
-```
+Chrome reports this as `SameSiteNoneInsecure` on localhost as well. The plugin does not emit that pair. Same-site HTTP (including another port) uses `Lax` without `Secure`. Cross-site cookies need HTTPS so `SameSite=None` can be `Secure`. Forcing `Secure` on a plain HTTP site makes the browser drop the cookie instead; use HTTPS.
 
 **Check 2: CORS Headers**
 
@@ -637,12 +626,12 @@ And you request:   backend.example.com
 Check "Path" column in cookies:
 
 ```
-If cookie path: /wp-json/jwt/v1/
-And you request:  /wp-json/v2/users
-→ Cookie won't be sent (path mismatch)
+If cookie path: /wp-json/
+And the site uses plain permalinks: /?rest_route=/jwt/v1/refresh
+→ Cookie won't be sent (the request path is /, not /wp-json/)
 ```
 
-**Solution:** Change path to `/` or request matching path
+**Solution:** Enable pretty permalinks, or set `JWT_AUTH_COOKIE_PATH` to `/`. With pretty permalinks, `/wp-json/` matches `/wp-json/jwt/v1/refresh`.
 
 **Check 3: Credentials in Request**
 
@@ -824,11 +813,12 @@ Frontend:
 
 ```
 Scenario: Frontend on https://app.example.com, Backend on https://api.example.com
+(same site; SameSite=None is not required)
 
 WordPress Settings:
-  SameSite: None
+  SameSite: Strict
   Secure: Enabled
-  Path: /wp-json/jwt/v1/
+  Path: /wp-json/
   Domain: auto
   CORS: https://app.example.com
 
@@ -844,7 +834,7 @@ Scenario: Frontend and Backend on https://example.com
 WordPress Settings:
   SameSite: Strict
   Secure: Enabled
-  Path: /wp-json/jwt/v1/
+  Path: /wp-json/
   Domain: auto
   CORS: (empty)
 

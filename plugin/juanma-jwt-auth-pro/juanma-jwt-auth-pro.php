@@ -117,6 +117,7 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 
 		// Legacy files without namespaces still need require_once.
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-cookie-config.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-transport-health.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-auth-jwt.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-session-policy.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-sessions.php';
@@ -176,8 +177,14 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 			add_action( 'admin_init', array( $this, 'check_jwt_secret' ) );
 		}
 
-		// Initialize CORS support.
+		// Initialize CORS support from the toolkit, and HTTPS cookie warnings.
 		$this->init_cors();
+		if ( class_exists( 'JuanMa_JWT_Auth_Pro_Cookie_Config' ) ) {
+			JuanMa_JWT_Auth_Pro_Cookie_Config::register_hooks();
+		}
+		if ( class_exists( 'JuanMa_JWT_Auth_Pro_Transport_Health' ) ) {
+			JuanMa_JWT_Auth_Pro_Transport_Health::register();
+		}
 	}
 
 	/**
@@ -193,10 +200,12 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		// Get CORS settings directly from database (lazy loading).
 		// Avoid loading admin settings class during initialization.
 		$general_settings = get_option( 'jwt_auth_pro_general_settings', array() );
-		$allowed_origins  = $general_settings['cors_allowed_origins'] ?? '';
+		$allowed_origins  = '';
+		if ( is_array( $general_settings ) ) {
+			$allowed_origins = $general_settings['cors_allowed_origins'] ?? '';
+		}
 
 		// Enable CORS using the toolkit's Cors class.
-		// This handles everything: validation, preflight, headers.
 		if ( class_exists( '\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors' ) ) {
 			\JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors::enableForWordPress( $allowed_origins );
 		}

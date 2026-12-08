@@ -38,13 +38,16 @@ When using cookies cross-site:
 - Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
 
 Notes:
-- Do not use `*` for `Access-Control-Allow-Origin` when `Allow-Credentials` is `true`.
+- Allowed origins follow the toolkit rules in the section below. A bare `*` is ignored.
 - Ensure OPTIONS preflight is handled and returns the same headers.
 
 ## Cookie attributes
 
-- HttpOnly; Secure; SameSite=None; Path=/
-- Use HTTPS in production (required for `SameSite=None` + `Secure`).
+- HttpOnly always.
+- Same-site HTTP development: `SameSite=Lax`, `Secure` off, `Path=/`. Another localhost port is this case.
+- Cross-site HTTPS: `SameSite=None`, `Secure`, because browsers reject `None` without `Secure`.
+- Production same-site: `SameSite=Strict`, `Secure`, `Path=/wp-json/` with pretty permalinks, or `Path=/` with `?rest_route=`.
+- There is no `JWT_AUTH_DEBUG` constant. `WP_DEBUG` logs the attributes that were set.
 
 ## WordPress plugin settings
 

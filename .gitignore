@@ -43,6 +43,8 @@ debug.log
 CLAUDE.local.md
 .phpunit.result.cache
 
+/tests/local-only/
+
 build/
 
 plugin/juanma-jwt-auth-pro/vendor/

@@ -154,6 +154,17 @@ If you're migrating from a single composer.json setup:
 4. Run `composer install` at root, then `composer run plugin:install`
 5. Update your deployment scripts to handle dual setup
 
+## Toolkit 1.3.0
+
+SameSite, Secure, and environment detection come from `wp-rest-auth/auth-toolkit` 1.3.0. The plugin reads constants, filters, and saved options through that package and does not replace its registrable-domain list.
+
+This plugin still adds:
+
+1. The permalink cookie path (`/wp-json/` with pretty permalinks, the home path with `?rest_route=`).
+2. The `missing_refresh_token` developer hint and the Site Health HTTPS warning.
+3. An https home URL as HTTPS for that warning.
+4. Opt-in trust for `X-Forwarded-Proto` and `X-Forwarded-Ssl`, via `juanma_jwt_auth_pro_trust_forwarded_https` (default false) or `juanma_jwt_auth_pro_trusted_proxies` (default empty). A forwarded `http` value does not downgrade `is_ssl()`.
+
 ---
 
 *This dual composer setup follows WordPress plugin development best practices, ensuring clean separation between development and production environments.*
