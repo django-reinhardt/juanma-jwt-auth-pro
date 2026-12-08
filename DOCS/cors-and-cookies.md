@@ -51,4 +51,14 @@ Notes:
 - Configure allowed origins in plugin settings (Settings → JuanMa JWT Auth Pro).
 - Enable debug logging if troubleshooting CORS/cookie issues.
 
+## Allowed origins (toolkit 1.3.0)
+
+The plugin passes **CORS Allowed Origins** to `Cors::enableForWordPress()`. That class removes WordPress core's `rest_send_cors_headers` callback, which otherwise reflects any `Origin` and sends `Access-Control-Allow-Credentials: true`.
+
+- Leave the list empty to deny cross-origin requests. Same-origin requests still work.
+- One origin per line. A line that is only `*` is ignored and is never combined with credentials.
+- A `*` matches one DNS label. `https://*.example.com` matches `https://app.example.com` and does not match `https://a.b.example.com`, `https://evilexample.com`, `https://example.com.evil.net`, or `https://a.example.com@evil`.
+- The scheme and port must match exactly. `https://app.example.com` does not match `https://app.example.com:443`.
+- Comparison ignores letter case and one trailing slash. `Vary: Origin` is sent when the request has an `Origin` header.
+
 
