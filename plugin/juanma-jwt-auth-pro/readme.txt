@@ -92,7 +92,15 @@ Yes! JWT Auth Pro is designed specifically for modern applications including mob
 
 = How do I revoke a user's session? =
 
-You can revoke individual user sessions through the admin interface or programmatically using the provided API endpoints.
+Open **Settings → JuanMa JWT Auth Pro → Sessions**. That screen requires `manage_options`. It lists active refresh-token sessions with the user, when the session was created, when it expires, the IP address, and the user agent. Last use is not stored. Revoke one session, revoke every session for a user ID, or use the bulk Revoke action.
+
+On a user's own profile, that user can revoke their sessions. An account with `edit_users` can revoke another user's sessions from the user-edit screen. A subscriber cannot revoke someone else's session.
+
+Revoking invalidates the refresh token, so the next `POST /jwt/v1/refresh` returns 401. An access token that was already issued stays valid until it expires (one hour by default).
+
+Changing a password revokes that user's refresh sessions. Return false from `juanma_jwt_auth_pro_revoke_sessions_on_password_change` to keep them.
+
+`GET` and `DELETE /jwt/v1/sessions`, and `DELETE /jwt/v1/sessions/<id>`, do the same for the current user. Listing or deleting another user's sessions requires an administrator (`manage_options` to list everyone, `edit_users` to revoke).
 
 == Screenshots ==
 
@@ -102,6 +110,9 @@ You can revoke individual user sessions through the admin interface or programma
 4. CORS configuration
 
 == Changelog ==
+
+= Unreleased =
+* Sessions screen to list and revoke refresh-token sessions. Revoking blocks refresh; existing access tokens stay valid until they expire.
 
 = 1.0.0 =
 * Initial release

@@ -118,6 +118,8 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 		// Legacy files without namespaces still need require_once.
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-cookie-config.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-auth-jwt.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-session-policy.php';
+		require_once JMJAP_PLUGIN_DIR . 'includes/class-jwt-sessions.php';
 		require_once JMJAP_PLUGIN_DIR . 'includes/class-openapi-spec.php';
 	}
 
@@ -167,6 +169,7 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	private function init_hooks(): void {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_filter( 'rest_authentication_errors', array( $this, 'maybe_auth_bearer' ), 20 );
+		JuanMa_JWT_Sessions::register( $this->auth_jwt );
 
 		// Check if JWT secret is configured and show admin notice if not.
 		if ( is_admin() ) {

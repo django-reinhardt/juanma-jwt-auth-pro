@@ -123,6 +123,11 @@ class JuanMa_JWT_Auth_Pro {
 				'permission_callback' => '__return_true',
 			)
 		);
+
+		if ( ! class_exists( 'JuanMa_JWT_Sessions' ) ) {
+			require_once __DIR__ . '/class-jwt-sessions.php';
+		}
+		JuanMa_JWT_Sessions::register_routes( $this );
 	}
 
 	/**
@@ -558,6 +563,63 @@ class JuanMa_JWT_Auth_Pro {
 			return false;
 		}
 		return $this->refresh_token_manager->revokeById( $user_id, $token_id );
+	}
+
+	/**
+	 * Active refresh sessions.
+	 *
+	 * @param int      $page     1-based page.
+	 * @param int      $per_page Page size.
+	 * @param int|null $user_id  Owner, or null for every user.
+	 * @return array{items: array<int, array<string, mixed>>, total: int}
+	 */
+	public function list_active_sessions( int $page = 1, int $per_page = 20, ?int $user_id = null ): array {
+		if ( ! $this->refresh_token_manager || ! method_exists( $this->refresh_token_manager, 'listActive' ) ) {
+			return array(
+				'items' => array(),
+				'total' => 0,
+			);
+		}
+		return $this->refresh_token_manager->listActive( $page, $per_page, $user_id );
+	}
+
+	/**
+	 * One session row.
+	 *
+	 * @param int $token_id Session id.
+	 * @return array<string, mixed>|null
+	 */
+	public function find_session( int $token_id ): ?array {
+		if ( ! $this->refresh_token_manager || ! method_exists( $this->refresh_token_manager, 'findById' ) ) {
+			return null;
+		}
+		$row = $this->refresh_token_manager->findById( $token_id );
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Invalidate one active session.
+	 *
+	 * @param int      $token_id Session id.
+	 * @param int|null $user_id  Owner limit.
+	 */
+	public function revoke_active_session( int $token_id, ?int $user_id = null ): bool {
+		if ( ! $this->refresh_token_manager || ! method_exists( $this->refresh_token_manager, 'revokeActiveById' ) ) {
+			return false;
+		}
+		return $this->refresh_token_manager->revokeActiveById( $token_id, $user_id );
+	}
+
+	/**
+	 * Invalidate every refresh session for a user.
+	 *
+	 * @param int $user_id Owner.
+	 */
+	public function revoke_all_sessions( int $user_id ): bool {
+		if ( ! $this->refresh_token_manager ) {
+			return false;
+		}
+		return $this->refresh_token_manager->revokeAllUserTokens( $user_id );
 	}
 
 	/**

@@ -32,7 +32,7 @@ Modern JWT authentication with short-lived access tokens and HTTP-only refresh t
 ## Features
 
 - Short-lived JWT access tokens (HS256, 1 h default) + refresh tokens in HTTP-only cookies
-- Refresh token rotation and revocation, with sessions tracked in the database
+- Refresh token rotation and revocation. **Settings → JuanMa JWT Auth Pro → Sessions** lists active refresh sessions (user, created, expiry, IP, user agent) and can revoke one, all for a user, or a bulk selection. Last use is not stored. Revoking makes `/jwt/v1/refresh` return 401; an already issued access token stays valid until it expires. A password change revokes that user's refresh sessions unless `juanma_jwt_auth_pro_revoke_sessions_on_password_change` returns false.
 - Configurable CORS allow-list for cross-origin frontends
 - Settings page in **Settings → JuanMa JWT Auth Pro**, or via `wp-config.php` constants
 
@@ -71,6 +71,9 @@ Modern JWT authentication with short-lived access tokens and HTTP-only refresh t
 | `POST` | `/wp-json/jwt/v1/refresh` | Exchange the refresh-token cookie for a new access token (rotates the refresh token) |
 | `GET`  | `/wp-json/jwt/v1/verify` | Validate the bearer token and return the current user |
 | `POST` | `/wp-json/jwt/v1/logout` | Revoke the refresh token and clear the cookie |
+| `GET` | `/wp-json/jwt/v1/sessions` | List the current user's active refresh sessions. Administrators (`manage_options`) can list every session, or one user with `?user=` |
+| `DELETE` | `/wp-json/jwt/v1/sessions/<id>` | Revoke one session. Owners and users with `edit_users` may do this |
+| `DELETE` | `/wp-json/jwt/v1/sessions` | Revoke the current user's sessions, or `?user=` when allowed |
 
 The full OpenAPI spec is served at `/wp-json/jwt/v1/openapi` ([`openapi.yml`](openapi.yml)).
 
