@@ -125,11 +125,11 @@ const theme = {
   dbPad: { top: '#f8f9fa', left: '#e9ecef', right: '#dee2e6', stroke: '#868e96' },
 };
 
-const row = 8.4;
-const step = 3.7;
-const bw = 2.25;
-const bd = 2.25;
-const base = 0.38;
+const row = 7.6;
+const step = 3.15;
+const bw = 2.15;
+const bd = 2.15;
+const base = 0.32;
 
 function center(index) {
   const t = index * step;
@@ -143,24 +143,24 @@ const [dx, dy] = center(3);
 
 const browser = { x: bx - bw / 2, y: by - bd / 2, z: base, w: bw, d: bd, h: 1.35, fill: theme.client, icon: 'browser' };
 const rest = { x: rx - bw / 2, y: ry - bd / 2, z: base, w: bw, d: bd, h: 1.45, fill: theme.rest, icon: 'api' };
-const plugin = { x: px - bw / 2, y: py - bd / 2, z: base, w: bw, d: bd, h: 1.55, fill: theme.plugin, icon: 'shield' };
+const plugin = { x: px - 1.25, y: py - 1.25, z: base, w: 2.5, d: 2.5, h: 1.25, fill: theme.plugin, icon: 'shield' };
 const toolkit = {
-  x: plugin.x + 0.48,
-  y: plugin.y + 0.48,
+  x: plugin.x + 1.15,
+  y: plugin.y + 1.15,
   z: base + plugin.h,
-  w: 1.3,
-  d: 1.3,
-  h: 0.72,
+  w: 1.15,
+  d: 1.15,
+  h: 0.58,
   fill: theme.toolkit,
   icon: 'package',
 };
 const secret = {
-  x: plugin.x - 0.15,
-  y: plugin.y + 4.15,
+  x: plugin.x + 0.15,
+  y: plugin.y + plugin.d + 0.7,
   z: base,
-  w: 1.45,
-  d: 1.45,
-  h: 1.05,
+  w: 1.35,
+  d: 1.35,
+  h: 0.95,
   fill: theme.secret,
   icon: 'key',
 };
@@ -174,27 +174,21 @@ function padBox(items, margin) {
   return { x: minX, y: minY, w: maxX - minX, d: maxY - minY };
 }
 
-const clientPad = padBox([browser], 0.55);
-const serverPad = padBox([rest, plugin, secret], 0.7);
-const dbPad = { x: db.cx - 1.7, y: db.cy - 1.7, w: 3.4, d: 3.4 };
+const clientPad = padBox([browser], 0.42);
+const serverPad = padBox([rest, plugin, secret], 0.5);
+const dbPad = { x: db.cx - 1.45, y: db.cy - 1.45, w: 2.9, d: 2.9 };
 
 const parts = [];
-const ground = [
-  proj(clientPad.x - 1.2, clientPad.y - 0.6, 0),
-  proj(dbPad.x + dbPad.w + 1.4, dbPad.y - 0.8, 0),
-  proj(dbPad.x + dbPad.w + 0.6, secret.y + secret.d + 2.4, 0),
-  proj(clientPad.x - 1.6, secret.y + secret.d + 2.2, 0),
-];
-parts.push(`<path d="${poly(ground)}" fill="#f4f7fb"/>`);
-
 parts.push(boxFaces(clientPad.x, clientPad.y, 0, clientPad.w, clientPad.d, base, theme.clientPad));
 parts.push(boxFaces(dbPad.x, dbPad.y, 0, dbPad.w, dbPad.d, base, theme.dbPad));
 parts.push(boxFaces(serverPad.x, serverPad.y, 0, serverPad.w, serverPad.d, base, theme.serverPad));
 
-for (const block of [browser, rest, plugin, secret]) {
+for (const block of [browser, rest, secret]) {
   parts.push(boxFaces(block.x, block.y, block.z, block.w, block.d, block.h, block.fill));
   parts.push(iconGroup(block.x, block.y, block.z, block.w, block.d, block.h, block.icon));
 }
+parts.push(boxFaces(plugin.x, plugin.y, plugin.z, plugin.w, plugin.d, plugin.h, plugin.fill));
+parts.push(iconGroup(plugin.x + 0.06, plugin.y + 0.06, plugin.z, plugin.w * 0.52, plugin.d * 0.52, plugin.h, 'shield'));
 parts.push(boxFaces(toolkit.x, toolkit.y, toolkit.z, toolkit.w, toolkit.d, toolkit.h, toolkit.fill));
 parts.push(iconGroup(toolkit.x, toolkit.y, toolkit.z, toolkit.w, toolkit.d, toolkit.h, toolkit.icon));
 parts.push(cylinder(db.cx, db.cy, db.z, db.r, db.h, db.fill));
@@ -210,45 +204,77 @@ parts.push(arrow(
 ));
 
 const labels = [];
-function addLabel(anchor, dx, dy, lines, size, weight, fill) {
-  labels.push({ x: anchor[0] + dx, y: anchor[1] + dy, lines, size, weight, fill });
+function addLabel(x, y, lines, size, weight, fill, anchor, leaderFrom) {
+  labels.push({ x, y, lines, size, weight, fill, anchor, leaderFrom });
 }
 
-const topOf = (block) => proj(block.x + block.w / 2, block.y + block.d / 2, block.z + block.h);
-addLabel(topOf(browser), 0, -78, ['Browser / SPA', 'JWT in memory', 'HttpOnly cookie'], 22, 700, '#1c2b33');
-addLabel(topOf(rest), 0, -72, ['REST jwt/v1'], 22, 700, '#1c2b33');
-addLabel(topOf(toolkit), 0, -64, ['Prefixed toolkit', 'inside the plugin'], 20, 700, '#1c2b33');
-addLabel(proj(db.cx + db.r, db.cy, db.z + db.h), 150, 8, ['jwt_refresh_tokens', 'WordPress database'], 20, 700, '#1c2b33');
+const lineHeight = (size) => size + 5;
+function above(block, lines, size) {
+  const peak = proj(block.x, block.y, block.z + block.h);
+  const center = proj(block.x + block.w / 2, block.y + block.d / 2, block.z + block.h);
+  const first = peak[1] - 22 - (lines.length - 1) * lineHeight(size);
+  addLabel(center[0], first, lines, size, 700, '#1c2b33', 'middle', peak);
+}
 
-const clientTitle = proj(clientPad.x + clientPad.w / 2, clientPad.y, base + 0.9);
-addLabel(clientTitle, -10, -124, ['Client'], 32, 750, '#1864ab');
-const frontTip = proj(serverPad.x + serverPad.w, serverPad.y + serverPad.d, 0);
-addLabel(frontTip, -210, 62, ['JMJAP_SECRET', 'wp-config.php'], 18, 700, '#c92a2a');
-addLabel(frontTip, 150, 70, ['WordPress server'], 28, 750, '#e67700');
+above(browser, ['Browser / SPA', 'JWT in memory', 'HttpOnly cookie'], 18);
+above(rest, ['REST jwt/v1'], 18);
+
+const toolRight = proj(toolkit.x + toolkit.w, toolkit.y + 0.05, toolkit.z + toolkit.h);
+addLabel(toolRight[0] + 12, toolRight[1] - 4, ['Prefixed toolkit', '(inside the plugin)'], 15, 700, '#1c2b33', 'start', toolRight);
+
+const pluginLeft = proj(plugin.x + 0.05, plugin.y + 0.2, plugin.z + plugin.h);
+addLabel(pluginLeft[0] - 46, pluginLeft[1] - 34, ['JuanMa JWT Auth Pro', '(plugin)'], 15, 700, '#1c2b33', 'end', pluginLeft);
+
+const secretTip = proj(secret.x, secret.y + secret.d, secret.z);
+addLabel(secretTip[0] - 78, secretTip[1] + 18, ['JMJAP_SECRET', 'wp-config.php'], 14, 700, '#c92a2a', 'end', secretTip);
+
+const dbRight = proj(db.cx + db.r * 0.85, db.cy - db.r * 0.15, db.z + db.h * 0.72);
+addLabel(dbRight[0] + 18, dbRight[1], ['jwt_refresh_tokens'], 16, 700, '#1c2b33', 'start', proj(db.cx, db.cy, db.z + db.h));
+
+const clientFront = proj(clientPad.x + clientPad.w * 0.42, clientPad.y + clientPad.d, 0);
+addLabel(clientFront[0], clientFront[1] + 22, ['Client'], 20, 750, '#1864ab', 'middle', null);
+const serverTip = proj(serverPad.x + serverPad.w, serverPad.y + serverPad.d, 0);
+addLabel(serverTip[0] + 8, serverTip[1] + 20, ['WordPress server'], 20, 750, '#e67700', 'start', null);
+const dbFront = proj(dbPad.x + dbPad.w * 0.5, dbPad.y + dbPad.d, 0);
+addLabel(dbFront[0], dbFront[1] + 34, ['Database'], 20, 750, '#495057', 'middle', null);
+
 const https = proj((browser.x + browser.w + rest.x) / 2, (browser.y + rest.y + rest.d) / 2, zLine);
-addLabel(https, 0, 36, ['HTTPS'], 22, 750, '#1864ab');
-const dbLink = proj((plugin.x + plugin.w + db.cx) / 2, (plugin.y + db.cy) / 2, zLine);
-addLabel(dbLink, 0, 34, ['plugin to DB'], 18, 700, '#495057');
+addLabel(https[0], https[1] + 22, ['HTTPS'], 15, 750, '#1864ab', 'middle', null);
+const dbLink = proj((plugin.x + plugin.w + db.cx) / 2, (plugin.y * 0.35 + db.cy * 0.65), zLine);
+addLabel(dbLink[0], dbLink[1] + 22, ['plugin to DB'], 14, 700, '#495057', 'middle', null);
 
 const labelSvg = [];
 const boxes = [];
 for (const label of labels) {
-  const widths = label.lines.map((line) => line.length * label.size * 0.56);
+  const widths = label.lines.map((line) => line.length * label.size * 0.58);
   const width = Math.max(...widths);
-  const lineH = label.size + 6;
-  const height = label.lines.length * lineH;
+  const lineH = lineHeight(label.size);
+  const left = label.anchor === 'start' ? label.x : label.anchor === 'end' ? label.x - width : label.x - width / 2;
   boxes.push({
-    x: label.x - width / 2,
-    y: label.y - lineH,
+    x: left,
+    y: label.y - label.size,
     w: width,
-    h: height,
+    h: label.lines.length * lineH,
     text: label.lines.join(' '),
   });
+  if (label.leaderFrom) {
+    const targetX = label.anchor === 'start' ? label.x - 6 : label.anchor === 'end' ? label.x + 6 : label.x;
+    const targetY = label.y + (label.lines.length - 1) * lineH * 0.15;
+    labelSvg.push(
+      `<line x1="${fmt(label.leaderFrom[0])}" y1="${fmt(label.leaderFrom[1])}" x2="${fmt(targetX)}" y2="${fmt(targetY)}" stroke="#868e96" stroke-width="1.25"/>`,
+      `<circle cx="${fmt(label.leaderFrom[0])}" cy="${fmt(label.leaderFrom[1])}" r="2.4" fill="#868e96"/>`,
+    );
+  }
   const tspans = label.lines
     .map((line, index) => `<tspan x="${fmt(label.x)}" dy="${index === 0 ? 0 : lineH}">${esc(line)}</tspan>`)
     .join('');
+  if (label.lines.length === 1 && (label.lines[0] === 'HTTPS' || label.lines[0] === 'plugin to DB')) {
+    const haloX = label.x - width / 2 - 6;
+    const haloY = label.y - label.size + 2;
+    labelSvg.push(`<rect x="${fmt(haloX)}" y="${fmt(haloY)}" width="${fmt(width + 12)}" height="${fmt(label.size + 8)}" rx="6" fill="#ffffff" stroke="#ffffff"/>`);
+  }
   labelSvg.push(
-    `<text x="${fmt(label.x)}" y="${fmt(label.y)}" text-anchor="middle" font-family="Inter, Liberation Sans, sans-serif" font-size="${label.size}" font-weight="${label.weight}" fill="${label.fill}">${tspans}</text>`,
+    `<text x="${fmt(label.x)}" y="${fmt(label.y)}" text-anchor="${label.anchor}" font-family="Inter, Liberation Sans, sans-serif" font-size="${label.size}" font-weight="${label.weight}" fill="${label.fill}">${tspans}</text>`,
   );
 }
 
@@ -262,7 +288,6 @@ function consider(x, y) {
   minY = Math.min(minY, y);
   maxY = Math.max(maxY, y);
 }
-for (const point of ground) consider(point[0], point[1]);
 for (const block of [browser, rest, plugin, toolkit, secret, clientPad, serverPad, dbPad]) {
   for (const dx of [0, block.w]) {
     for (const dy of [0, block.d]) {

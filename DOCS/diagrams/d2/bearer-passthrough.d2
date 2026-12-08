@@ -19,6 +19,6 @@ server: "Server · WordPress" {
   foreign: "Not issued by this plugin\nreturn the result unchanged\nother auth handlers decide" { class: secret }
 }
 
-client.header -> server.hook: HTTPS
+client.header -> server.hook: HTTPS { style.fill: "#ffffff" }
 server.hook -> server.extract -> server.peek -> server.own -> server.user
-server.peek -> server.foreign: otherwise { style.stroke-dash: 4 }
+server.peek -> server.foreign: otherwise { style.stroke-dash: 4; style.fill: "#ffffff" }

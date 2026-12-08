@@ -23,8 +23,8 @@ data: "WordPress database" {
   rows: "is_revoked = 1\njwt rows only" { class: database }
 }
 
-client.rest -> data.rows: HTTPS
+client.rest -> data.rows: HTTPS { style.fill: "#ffffff" }
 server.screen -> data.rows
 server.profile -> data.rows
-server.password -> data.rows: password filter
-data.rows -> client.access: does not revoke it { style.stroke-dash: 4 }
+server.password -> data.rows: password filter { style.fill: "#ffffff" }
+data.rows -> client.access: does not revoke it { style.stroke-dash: 4; style.fill: "#ffffff" }

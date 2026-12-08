@@ -25,7 +25,7 @@ data: "WordPress database" {
 
 note: Start { class: toolkit }
 
-client.spa -> server.plugin: HTTPS
+client.spa -> server.plugin: HTTPS { style.fill: "#ffffff" }
 server.plugin -> data.table
 
 steps: {
@@ -36,12 +36,12 @@ steps: {
   2: {
     note.label: "2. Issued\nJWT in memory, HttpOnly cookie in the browser"
     note.class: plugin
-    server.plugin -> client.spa: Set-Cookie
+    server.plugin -> client.spa: Set-Cookie { style.fill: "#ffffff" }
   }
   3: {
     note.label: "3. Authenticated request\nAuthorization Bearer"
     note.class: client
-    client.spa -> server.plugin: Bearer access JWT
+    client.spa -> server.plugin: Bearer access JWT { style.fill: "#ffffff" }
   }
   4: {
     note.label: "4. Access token reaches exp"
@@ -50,7 +50,7 @@ steps: {
   5: {
     note.label: "5. POST /jwt/v1/refresh\nold row revoked, new cookie"
     note.class: plugin
-    server.plugin -> data.table: rotate
+    server.plugin -> data.table: rotate { style.fill: "#ffffff" }
   }
   6: {
     note.label: "6. Reuse the old refresh cookie\n401 invalid_refresh_token"

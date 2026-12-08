@@ -6,7 +6,7 @@ client: "Client\nbrowser / SPA" {
   style.fill: "#e7f5ff"
   style.stroke: "#1c7ed6"
   style.font-size: 22
-  browser: "Browser / SPA\naccess JWT in memory\nHttpOnly cookie wp_jwt_refresh_token" {
+  tokens: "access JWT in memory\nHttpOnly cookie wp_jwt_refresh_token" {
     class: client
   }
 }
@@ -34,6 +34,7 @@ data: "WordPress database" {
   }
 }
 
-client.browser -> server.api: HTTPS
-server.plugin.toolkit -> data.table: plugin writes the hash
-server.plugin -> server.secret: HS256
+client.tokens -> server.api: HTTPS { style.fill: "#ffffff" }
+server.api -> server.plugin
+server.plugin.toolkit -> data.table: plugin writes the hash { style.fill: "#ffffff" }
+server.plugin -> server.secret: HS256 { style.fill: "#ffffff" }

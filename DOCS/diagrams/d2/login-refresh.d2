@@ -27,9 +27,9 @@ data: "WordPress database" {
   nine: "9. Revoke the old row, store the new hash" { class: database }
 }
 
-client.one -> server.two: HTTPS
+client.one -> server.two: HTTPS { style.fill: "#ffffff" }
 server.two -> server.three -> server.secret
-server.three -> client.four: HTTPS Set-Cookie
+server.three -> client.four: HTTPS Set-Cookie { style.fill: "#ffffff" }
 server.three -> data.five
-client.six -> server.seven: HTTPS
+client.six -> server.seven: HTTPS { style.fill: "#ffffff" }
 server.seven -> server.eight -> data.nine

@@ -199,11 +199,11 @@ export const Lifecycle: React.FC = () => {
         <Token x={ghostFly.x} y={ghostFly.y} opacity={ghostOpacity} kind="cookie" label="old refresh" strike fill="#ffe3e3" border="#e03131" />
       ) : null}
 
-      {showCheck ? <Banner x={406} y={150} text="wp_set_current_user" fill="#d3f9d8" border="#2f9e44" /> : null}
-      {showExpireNote ? <Banner x={130} y={128} text="exp passed" fill="#ffe3e3" border="#e03131" /> : null}
-      {reuseFlash > 0 ? <Banner x={406} y={150} text="401 invalid_refresh_token" fill="#ffe3e3" border="#e03131" opacity={reuseFlash} /> : null}
-      {adminFlash > 0 ? <Banner x={406} y={150} text="401 invalid_refresh_token" fill="#ffe3e3" border="#e03131" opacity={adminFlash} /> : null}
-      {logoutOk > 0 ? <Banner x={406} y={150} text="200 Logout successful" fill="#d3f9d8" border="#2f9e44" opacity={logoutOk} /> : null}
+      {showCheck ? <Banner x={406} y={176} text="wp_set_current_user" fill="#d3f9d8" border="#2f9e44" /> : null}
+      {showExpireNote ? <Banner x={130} y={108} text="exp passed" fill="#ffe3e3" border="#e03131" /> : null}
+      {reuseFlash > 0 ? <Banner x={406} y={176} text="401 invalid_refresh_token" fill="#ffe3e3" border="#e03131" opacity={reuseFlash} /> : null}
+      {adminFlash > 0 ? <Banner x={406} y={176} text="401 invalid_refresh_token" fill="#ffe3e3" border="#e03131" opacity={adminFlash} /> : null}
+      {logoutOk > 0 ? <Banner x={406} y={176} text="200 Logout successful" fill="#d3f9d8" border="#2f9e44" opacity={logoutOk} /> : null}
       {adminBadge > 0 ? (
         <div style={{ position: "absolute", left: 590, top: 118, opacity: adminBadge, background: "#fff3bf", border: "2px solid #e67700", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 700 }}>
           Admin · Sessions
