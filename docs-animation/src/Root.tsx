@@ -7,7 +7,7 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="Lifecycle"
       component={Lifecycle}
-      durationInFrames={660}
+      durationInFrames={900}
       fps={30}
       width={800}
       height={450}

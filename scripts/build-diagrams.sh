@@ -39,7 +39,7 @@ print(f"GIF frames: {len(frames)}")
 PY
 
 node "$OUT/isometric/render.mjs"
-rsvg-convert -w 1200 "$OUT/isometric/architecture.svg" -o "$OUT/isometric/architecture.png"
+rsvg-convert -w 1600 "$OUT/isometric/architecture.svg" -o "$OUT/isometric/architecture.png"
 
 rm -rf "$frames" "$pngs"
 echo "Diagrams written under $OUT"
