@@ -2,7 +2,7 @@
 Contributors: juanmaguitar
 Donate link: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
 Tags: jwt, authentication, rest-api, security, tokens
-Requires at least: 5.6
+Requires at least: 6.2
 Tested up to: 7.1
 Stable tag: 1.2.1
 Requires PHP: 7.4

@@ -8,8 +8,7 @@
  * Author URI: https://juanma.codes
  * Plugin URI: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
  * Text Domain: juanma-jwt-auth-pro
- * Requires at least: 5.6
- * Tested up to: 7.1
+ * Requires at least: 6.2
  * Requires PHP: 7.4
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
