@@ -1,0 +1,11 @@
+{
+    "minimum": {
+        "Integration Tests": "success"
+    },
+    "tested": {
+        "Integration Tests": "success"
+    },
+    "php": {
+        "Integration Tests": "success"
+    }
+}
