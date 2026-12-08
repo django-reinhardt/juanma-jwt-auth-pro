@@ -24,7 +24,7 @@ foreach ( array( 'zip', 'lock', 'prefix' ) as $required ) {
 $failures = array();
 $zip_path = $options['zip'];
 $prefix   = $options['prefix'];
-$expected = 'dev-cursor/session-revoke-27a6';
+$expected = 'v1.2.0';
 
 $lock = json_decode( file_get_contents( $options['lock'] ), true );
 $locked = null;
