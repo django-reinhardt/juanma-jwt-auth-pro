@@ -27,7 +27,7 @@ a release asset or other built zip. Then uncomment:
 
 Modern JWT authentication with short-lived access tokens and HTTP-only refresh tokens (with rotation) for the WordPress REST API. Built for SPAs, mobile apps and headless WordPress.
 
-![Client browser, the WordPress server with REST jwt/v1 and the plugin, the prefixed toolkit, JMJAP_SECRET, and the refresh-token table](DOCS/diagrams/isometric/architecture.png)
+![Login, refresh rotation, rejected reuse, admin revoke, and logout](DOCS/diagrams/animation/lifecycle.gif)
 
 The browser calls `jwt/v1` over HTTPS. On the WordPress server, the plugin uses the Strauss-prefixed toolkit and `JMJAP_SECRET` from `wp-config.php`. Refresh-token hashes live in the WordPress database. A Bearer token this plugin did not issue is left unchanged for other auth handlers. [Diagrams and the token-lifecycle animation](DOCS/diagrams.md).
 

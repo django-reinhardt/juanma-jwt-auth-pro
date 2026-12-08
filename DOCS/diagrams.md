@@ -11,9 +11,7 @@ Every diagram uses the same zones, so it is clear where each part runs:
 | Database | The WordPress database. Table `{prefix}jwt_refresh_tokens`. |
 | Secret | `JMJAP_SECRET` in `wp-config.php`, on the server. |
 
-The client reaches the server over HTTPS. The plugin reads and writes the database. Colors are the same in every Mermaid and D2 diagram: client blue, plugin yellow, toolkit green, database grey, secrets and errors red.
-
-D2 sources live in [`diagrams/d2/`](diagrams/d2/). Regenerate the SVG, the animated lifecycle SVG, the GIF, and the isometric PNG with `scripts/build-diagrams.sh` (needs the [D2](https://d2lang.com) binary, `rsvg-convert`, `ffmpeg`, and node).
+The client reaches the server over HTTPS. The plugin reads and writes the database. Colors are the same in every diagram: client blue, plugin yellow, toolkit green, database grey, secrets and errors red.
 
 ## 1. Login
 
@@ -53,8 +51,6 @@ flowchart TD
 
 The access token header is `typ: JWT`, `alg: HS256`. The payload is `iss` (`wp-rest-auth-jwt`), `sub` (user id as a string), `iat`, `exp`, `jti`, and `roles` on login. The refresh cookie value is a 64-character hex string. The table stores a hash, plus `user_id`, `expires_at`, `ip_address`, `user_agent`, and `token_type` `jwt`.
 
-![Login and refresh](diagrams/login-refresh.svg)
-
 ## 2. Tokens this plugin did not issue
 
 ```mermaid
@@ -89,8 +85,6 @@ flowchart TD
 | User does not exist | `invalid_token_user` | 401 |
 
 A Bearer token that fails the peek was not issued by this plugin. The plugin returns the incoming `rest_authentication_errors` result unchanged, and other auth handlers decide. A protected route with no accepted token is WordPress's own 401.
-
-![Tokens this plugin did not issue](diagrams/bearer-passthrough.svg)
 
 ## 3. Refresh
 
@@ -194,8 +188,6 @@ flowchart TD
 
 `DELETE /jwt/v1/sessions/id` returns 404 `jwt_session_not_found` or 403 `jwt_session_forbidden`, and 204 when the row changes.
 
-![Session revocation](diagrams/session-revocation.svg)
-
 ## 6. Lifecycle
 
 ```mermaid
@@ -224,13 +216,9 @@ flowchart LR
   style dbZone fill:#f1f3f5,stroke:#868e96,color:#1c2b33
 ```
 
-The animated SVG plays those steps in a browser. GitHub shows a static frame, so the GIF below is the playback.
+The clip below plays the same lifecycle, including access-token expiry, refresh rotation, a rejected reuse (`401 invalid_refresh_token`), an admin revoke that leaves an already issued access JWT valid until `exp`, and logout. Source: [`docs-animation/`](../docs-animation/). The MP4 is [animation/lifecycle.mp4](animation/lifecycle.mp4).
 
-![Lifecycle animation](diagrams/lifecycle.gif)
-
-[Animated SVG](diagrams/lifecycle.svg)
-
-A longer version, with the access token staying valid after an admin revoke, is in [animation/lifecycle.gif](animation/lifecycle.gif). Source: [`docs-animation/`](../docs-animation/).
+![Token lifecycle](animation/lifecycle.gif)
 
 ## 7. Architecture
 
@@ -261,8 +249,6 @@ flowchart LR
 ```
 
 `JuanMa_JWT_Auth_Pro` calls prefixed `BearerToken`, `JwtStructure`, `Encoder`, `RefreshTokenManager`, `Cookie`, and `Cors`. The refresh secret is the same configured secret: `JMJAP_SECRET`, or else `jwt_auth_pro_settings.secret_key`.
-
-![Architecture](diagrams/architecture.svg)
 
 ## 8. What stays secret
 
