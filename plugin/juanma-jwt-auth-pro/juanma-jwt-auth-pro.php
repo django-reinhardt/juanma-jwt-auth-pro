@@ -208,36 +208,32 @@ class JuanMa_JWT_Auth_Pro_Plugin {
 	}
 
 	/**
-	 * Maybe authenticate with bearer token.
+	 * Authenticate a Bearer token only when it belongs to this plugin.
 	 *
-	 * @param mixed $result The current authentication result.
-	 * @return mixed Authentication result.
-	 */
-	/**
-	 * Maybe authenticate with bearer token.
+	 * A token issued by another plugin, or any other unrecognized Bearer
+	 * value, is left for the next authentication filter.
 	 *
 	 * @param mixed $result The current authentication result.
 	 * @return mixed Authentication result.
 	 */
 	public function maybe_auth_bearer( $result ) {
-		if ( ! empty( $result ) ) {
-			return $result;
-		}
+		$token = \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\BearerToken::extract( $this->get_auth_header() );
+		$auth  = $this->auth_jwt;
 
-		$auth_header = $this->get_auth_header();
-		if ( ! $auth_header || stripos( $auth_header, 'Bearer ' ) !== 0 ) {
-			return $result;
-		}
-
-		$token = trim( substr( $auth_header, 7 ) );
-
-		// Try JWT authentication.
-		$jwt_result = $this->auth_jwt->authenticate_bearer( $token );
-		if ( ! is_wp_error( $jwt_result ) ) {
-			return $jwt_result;
-		}
-
-		return $jwt_result;
+		return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\BearerToken::apply(
+			$result,
+			$token,
+			static function ( $candidate ) use ( $auth ) {
+				return $auth->is_plugin_access_token( $candidate );
+			},
+			static function ( $candidate ) use ( $auth ) {
+				$authenticated = $auth->authenticate_bearer( $candidate );
+				if ( is_wp_error( $authenticated ) ) {
+					return $authenticated;
+				}
+				return true;
+			}
+		);
 	}
 
 	/**
