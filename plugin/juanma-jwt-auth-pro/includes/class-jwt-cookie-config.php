@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WPRestAuth\AuthToolkit\Http\CookieConfig;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\CookieConfig;
 
 /**
  * JWT Cookie Configuration Class.

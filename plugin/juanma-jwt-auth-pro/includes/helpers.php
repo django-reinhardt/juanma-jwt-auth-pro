@@ -22,15 +22,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WPRestAuth\AuthToolkit\JWT\Encoder;
-use WPRestAuth\AuthToolkit\Token\Generator;
-use WPRestAuth\AuthToolkit\Token\Hasher;
-use WPRestAuth\AuthToolkit\Token\RefreshTokenManager;
-use WPRestAuth\AuthToolkit\Security\IpResolver;
-use WPRestAuth\AuthToolkit\Security\UserAgent;
-use WPRestAuth\AuthToolkit\Http\Cookie;
-use WPRestAuth\AuthToolkit\Http\Cors;
-use WPRestAuth\AuthToolkit\Http\Response;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\JWT\Encoder;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\Generator;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\Hasher;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\RefreshTokenManager;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Security\IpResolver;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Security\UserAgent;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cookie;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Cors;
+use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Http\Response;
 
 /**
  * Encode a JWT token.
@@ -61,10 +61,10 @@ function wp_auth_jwt_decode( string $jwt, string $secret ) {
  *
  * @param string $data Data to encode.
  * @return string Base64URL encoded string.
- * @deprecated Use WPRestAuth\AuthToolkit\JWT\Base64Url::encode() directly
+ * @deprecated Use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\JWT\Base64Url::encode() directly
  */
 function wp_auth_jwt_base64url_encode( string $data ): string {
-	return \WPRestAuth\AuthToolkit\JWT\Base64Url::encode( $data );
+	return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\JWT\Base64Url::encode( $data );
 }
 
 /**
@@ -72,10 +72,10 @@ function wp_auth_jwt_base64url_encode( string $data ): string {
  *
  * @param string $data Data to decode.
  * @return string Decoded string.
- * @deprecated Use WPRestAuth\AuthToolkit\JWT\Base64Url::decode() directly
+ * @deprecated Use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\JWT\Base64Url::decode() directly
  */
 function wp_auth_jwt_base64url_decode( string $data ): string {
-	return \WPRestAuth\AuthToolkit\JWT\Base64Url::decode( $data );
+	return \JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\JWT\Base64Url::decode( $data );
 }
 
 /**

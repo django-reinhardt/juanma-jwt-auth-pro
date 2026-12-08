@@ -1,46 +1,30 @@
 #!/bin/sh
-# Build plugin distribution archive for WordPress.org using WP-CLI dist-archive
+# Build the WordPress.org zip for JuanMa JWT Auth Pro.
+# Installs production dependencies from composer.lock, then packages the
+# plugin directory with .distignore (the same rules wp dist-archive reads).
 
-set -e
+set -eu
 
-echo "==> Removing symlink if it exists..."
-if [ -L "vendor/wp-rest-auth/auth-toolkit" ]; then
-    rm -f vendor/wp-rest-auth/auth-toolkit
-    echo "Symlink removed"
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+PLUGIN_DIR="$ROOT/plugin/juanma-jwt-auth-pro"
+SLUG=juanma-jwt-auth-pro
+OUT="$ROOT/build/${SLUG}.zip"
+
+if [ -L "$PLUGIN_DIR/vendor/wp-rest-auth/auth-toolkit" ]; then
+	rm -f "$PLUGIN_DIR/vendor/wp-rest-auth/auth-toolkit"
+	echo "Removed toolkit symlink"
 fi
 
-echo "==> Installing production dependencies..."
-composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
-
-echo "==> Checking for zip utility..."
-if ! command -v zip > /dev/null 2>&1; then
-    echo "Error: zip utility is not installed."
-    echo "Please install it first by running:"
-    echo "  docker exec -u root \$(docker ps -qf 'name=tests-cli') apk add --no-cache zip"
-    exit 1
+if [ ! -f "$PLUGIN_DIR/composer.lock" ]; then
+	echo "Error: composer.lock is missing. Refusing to resolve floating versions." >&2
+	exit 1
 fi
 
-echo "==> Installing WP-CLI dist-archive command..."
-cd /tmp && wp package install wp-cli/dist-archive-command:@stable 2>/dev/null || true
+echo "==> Installing production dependencies from composer.lock..."
+composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --working-dir="$PLUGIN_DIR"
 
 echo "==> Creating distribution archive..."
-cd /var/www/html/wp-content/plugins/juanma-jwt-auth-pro
-
-# Extract version from main plugin file
-VERSION=$(grep -E "^\s*\*\s*Version:" juanma-jwt-auth-pro.php | sed -E 's/.*Version:\s*([0-9.]+).*/\1/')
-if [ -z "$VERSION" ]; then
-    VERSION="${1:-1.0.0}"
-fi
-
-# Convert dots to hyphens for filename
-VERSION_HYPHENATED=$(echo "$VERSION" | tr '.' '-')
-OUTPUT_FILE="build/juanma-jwt-auth-pro-${VERSION_HYPHENATED}.zip"
-
-# Create build directory and remove old archive
-mkdir -p build
-rm -f "${OUTPUT_FILE}"
-
-wp dist-archive . "${OUTPUT_FILE}" --skip-plugins
-
-echo "==> Build complete: ${OUTPUT_FILE}"
-ls -lh "${OUTPUT_FILE}"
+mkdir -p "$ROOT/build"
+rm -f "$OUT"
+php "$ROOT/bin/package-plugin.php" --dir "$PLUGIN_DIR" --slug "$SLUG" --out "$OUT"
+echo "ZIP=$OUT"

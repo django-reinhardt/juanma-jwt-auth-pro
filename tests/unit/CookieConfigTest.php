@@ -64,7 +64,7 @@ class CookieConfigTest extends TestCase
 	public function testWrapperClassExists(): void
 	{
 		$this->assertTrue(class_exists('JuanMa_JWT_Auth_Pro_Cookie_Config'));
-		$this->assertTrue(class_exists('WPRestAuth\\AuthToolkit\\Http\\CookieConfig'));
+		$this->assertTrue(class_exists('JuanmaJwtAuthPro\\Vendor\\WPRestAuth\\AuthToolkit\\Http\\CookieConfig'));
 	}
 
 	/**

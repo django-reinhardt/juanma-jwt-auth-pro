@@ -1,6 +1,9 @@
 name: 'plugin-check'
 on:
   pull_request:
+    branches:
+      - main
+      - 'releases/*'
   push:
     branches:
     - main
@@ -33,7 +36,7 @@ jobs:
         checks: ''
         exclude-checks: ''
         categories: 'plugin_repo'
-        exclude-directories: 'tests/*,assets/swagger-ui'
+        exclude-directories: 'tests/*,assets/swagger-ui,bin'
         ignore-warnings: ''
         ignore-errors: ''
         include-experimental: ''

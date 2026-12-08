@@ -32,6 +32,7 @@ debug.log
 /tmp/
 
 *.zip
+/build/
 
 # SVN checkout (for WordPress.org deployment)
 /svn-checkout/
@@ -44,6 +45,7 @@ build/
 
 plugin/juanma-jwt-auth-pro/vendor/
 plugin/juanma-jwt-auth-pro/vendor-dev/
-plugin/juanma-jwt-auth-pro/composer.lock
+plugin/juanma-jwt-auth-pro/vendor-prefixed/
+plugin/juanma-jwt-auth-pro/bin/strauss.phar
 plugin/juanma-jwt-auth-pro/phpunit.xml
 plugin/juanma-jwt-auth-pro/tests/
