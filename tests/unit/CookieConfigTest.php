@@ -262,7 +262,8 @@ class CookieConfigTest extends TestCase
 	 * Test secure flag is false for HTTP in development.
 	 *
 	 * Prevents regression where secure=true prevented cookies from working on HTTP.
-	 * Modern browsers allow SameSite=None with Secure=false on localhost for development.
+	 * SameSite=Lax is used for same-site HTTP, including another localhost port.
+	 * Browsers reject SameSite=None without Secure, including on localhost.
 	 *
 	 * @group regression
 	 */

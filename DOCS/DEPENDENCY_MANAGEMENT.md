@@ -154,6 +154,17 @@ If you're migrating from a single composer.json setup:
 4. Run `composer install` at root, then `composer run plugin:install`
 5. Update your deployment scripts to handle dual setup
 
+## Toolkit follow-ups (wp-rest-auth-toolkit 1.2.0)
+
+Cookie fixes in this plugin work around `wp-rest-auth/auth-toolkit` 1.2.0 (`67c9c590`). The plugin still reads constants, filters, and saved options through that package. These belong in the toolkit so every consumer gets them:
+
+1. **`CookieConfig::validateConfig()`** treats `SameSite=None` without `Secure` as legal on localhost in development. Chrome (tested on 156) and Firefox reject that pair everywhere, including localhost. Drop the localhost exception. Never return `None` unless `secure` is true.
+2. **`CookieConfig::getEnvironmentDefaults()`** sets `SameSite=None` when the `Origin` port differs, and comments that browsers allow `None` without `Secure` on localhost. Port is not part of a site. `http://localhost:5173` and `http://localhost:8884` are same-site and should use `Lax`. Use `None` only for a cross-site request that is also HTTPS.
+3. **`CookieConfig::detectEnvironment()`** returns `wp_get_environment_type()` immediately. Since WordPress 5.5 that function defaults to `production` when `WP_ENVIRONMENT_TYPE` is unset, so the host / `WP_DEBUG` fallback underneath it never runs. Honor an explicit constant or environment variable, and run the fallback only for the implicit production default.
+4. **`CookieConfig::isSecure()` / `Cookie::isSecure()`** should treat `X-Forwarded-Proto: https` as HTTPS, and must not let a forwarded `http` downgrade `is_ssl()`.
+
+`Cookie::set()` also applies `wp_rest_auth_cookie_samesite` after the caller chose `Secure`. The plugin registers that filter at priority 9999 and rewrites `None` to `Lax` on non-HTTPS requests. The toolkit should enforce the pair inside `Cookie::set()` so the filter cannot split them again.
+
 ---
 
 *This dual composer setup follows WordPress plugin development best practices, ensuring clean separation between development and production environments.*

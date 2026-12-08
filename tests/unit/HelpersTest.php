@@ -274,8 +274,8 @@ class HelpersTest extends TestCase {
 	/**
 	 * Test CORS origin validation.
 	 *
-	 * Note: This test now verifies that CORS is handled by the auth-toolkit package.
-	 * The Cors::handleRequest() method is called in wp_auth_jwt_maybe_add_cors_headers().
+	 * Note: CORS is handled by the auth-toolkit package.
+	 * wp_auth_jwt_maybe_add_cors_headers() remains a no-op.
 	 */
 	public function testCORSOriginValidation(): void {
 		// Verify CORS helper function exists

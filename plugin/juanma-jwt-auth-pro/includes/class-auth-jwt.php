@@ -250,10 +250,16 @@ class JuanMa_JWT_Auth_Pro {
 		$refresh_token = Cookie::get( self::REFRESH_COOKIE_NAME, '' );
 
 		if ( empty( $refresh_token ) ) {
+			$failure = JuanMa_JWT_Auth_Pro_Cookie_Config::missing_refresh_error();
+			$data    = array();
+			if ( '' !== $failure['hint'] ) {
+				$data['hint'] = $failure['hint'];
+			}
 			return wp_auth_jwt_error_response(
 				'missing_refresh_token',
-				'Refresh token not found',
-				401
+				$failure['message'],
+				401,
+				$data
 			);
 		}
 

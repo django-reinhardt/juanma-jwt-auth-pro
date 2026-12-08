@@ -219,17 +219,25 @@ function wp_auth_jwt_set_cookie(
 	// Use provided values or fall back to auto-detected config.
 	$path     = $path ?? $config['path'];
 	$httponly = $httponly ?? $config['httponly'];
-	$secure   = $secure ?? $config['secure'];
+	$secure   = $secure ?? (bool) $config['secure'];
 	$samesite = apply_filters( 'juanma_jwt_auth_pro_cookie_samesite', $config['samesite'] );
 	$domain   = $config['domain'];
 
-	// Debug log the cookie configuration.
+	// Never emit SameSite=None without Secure, even after the plugin filter.
+	$normalized = JuanMa_JWT_Auth_Pro_Cookie_Config::normalize_samesite_secure( (string) $samesite, (bool) $secure );
+	$samesite   = $normalized['samesite'];
+	$secure     = $normalized['secure'];
+
+	// Debug log the cookie configuration. There is no JWT_AUTH_DEBUG constant.
 	if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 		error_log( 'JWT Cookie Debug - Setting cookie: ' . $name );
 		error_log( 'JWT Cookie Debug - Path: ' . $path );
 		error_log( 'JWT Cookie Debug - Secure: ' . ( $secure ? 'true' : 'false' ) );
 		error_log( 'JWT Cookie Debug - SameSite: ' . $samesite );
 		error_log( 'JWT Cookie Debug - Domain: ' . $domain );
+		if ( ! empty( $config['developer_hint'] ) ) {
+			error_log( 'JWT Cookie Debug - Hint: ' . $config['developer_hint'] );
+		}
 	}
 
 	// Delegate to Cookie class which handles CLI detection and PHP version compatibility.

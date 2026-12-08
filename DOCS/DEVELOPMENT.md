@@ -47,12 +47,14 @@ When developing a frontend application (React, Vue, Angular, etc.) on a differen
 
 ### Quick Setup for Cross-Origin Development
 
-The plugin automatically detects development environments and configures cookies for cross-origin requests. The default settings are:
+The plugin detects development when `WP_ENVIRONMENT_TYPE` is unset and the host is localhost, `.local`, `.test`, or `.localhost` (or when `WP_DEBUG` is true). Another port on the same host is **same-site**, so the default HTTP development cookie is:
 
-- **SameSite**: `None` (allows cross-origin cookie sending)
-- **Secure**: `false` (allows HTTP for localhost)
-- **HttpOnly**: `true` (XSS protection)
-- **Path**: `/` (available site-wide)
+- **SameSite**: `Lax` (sent on same-site requests, including `localhost:5173` → `localhost:8884`)
+- **Secure**: `false` on HTTP, `true` on HTTPS
+- **HttpOnly**: `true`
+- **Path**: `/`
+
+`SameSite=None` without `Secure` is never sent. Browsers reject it, including on localhost. `SameSite=None; Secure` is used only for a cross-site request when the WordPress site itself is HTTPS. A SPA on a different site over plain HTTP cannot store the refresh cookie; use HTTPS or a same-site proxy.
 
 ### Example Setup
 
@@ -74,9 +76,8 @@ http://localhost:5174
 #### 2. That's it!
 
 The plugin automatically:
-- Sets `SameSite=None` to allow cross-origin cookies
-- Allows HTTP for localhost development
-- Configures proper CORS headers
+- Sets `SameSite=Lax` for this same-site HTTP setup (different ports, same host)
+- Leaves `Secure` off on HTTP so the browser stores the cookie
 
 ### Frontend Configuration
 
@@ -156,8 +157,8 @@ With proxy configuration, make requests to `/wp-json/jwt/v1/refresh` instead of 
 If you need different cookie settings, you can override them in `wp-config.php`:
 
 ```php
-// Force specific cookie settings
-define('JWT_AUTH_COOKIE_SAMESITE', 'None');
+// Same-site HTTP development. SameSite=None without Secure is rewritten to Lax.
+define('JWT_AUTH_COOKIE_SAMESITE', 'Lax');
 define('JWT_AUTH_COOKIE_SECURE', false);
 define('JWT_AUTH_COOKIE_PATH', '/');
 ```
@@ -165,24 +166,24 @@ define('JWT_AUTH_COOKIE_PATH', '/');
 Or use filters in your theme/plugin:
 
 ```php
-// Override SameSite for development
-add_filter('jwt_auth_cookie_samesite', function() {
-    return 'None';
-});
-
-// Override Secure flag
-add_filter('jwt_auth_cookie_secure', function() {
-    return false;
+add_filter('jwt_auth_cookie_samesite', function () {
+    return 'Lax';
 });
 ```
 
+Returning `None` while the site is HTTP is coerced to `Lax`. On HTTPS, `None` is kept and `Secure` is turned on.
+
 ### Environment Detection
 
-The plugin automatically detects your environment:
+The plugin detects the environment in this order:
 
-- **Development**: localhost, *.local, *.test domains, or `WP_DEBUG=true`
-- **Staging**: domains containing "staging", "dev", or "test"
-- **Production**: all other domains
+1. An explicit `WP_ENVIRONMENT_TYPE` constant or environment variable (`local` is development). This wins even on localhost.
+2. Otherwise the WordPress 5.5+ default of `production` from `wp_get_environment_type()` is ignored, and:
+   - **Development**: localhost, `127.0.0.1`, `::1`, `*.local`, `*.test`, `*.localhost`, or `WP_DEBUG`
+   - **Staging**: the host contains `staging`, `dev`, or `test`
+   - **Production**: anything else
+
+Set `WP_ENVIRONMENT_TYPE` to `production` on a public site that also defines `WP_DEBUG`.
 
 ### Troubleshooting
 
@@ -193,10 +194,9 @@ Cookie, refresh-token, and CORS failures are collected in [TROUBLESHOOTING.md](T
 **Important**: These development settings are **NOT suitable for production**!
 
 In production:
-- Always use HTTPS
-- Set `SameSite=Strict` or `SameSite=Lax`
-- Set `Secure=true`
-- Restrict CORS origins to your actual production domains
-- Consider using a reverse proxy instead of CORS
+- Always use HTTPS. Plain HTTP keeps `Secure`, so browsers drop the cookie. Site Health reports this. A TLS proxy must send `X-Forwarded-Proto: https`.
+- Same-site frontends get `SameSite=Strict` and `Secure`. Cross-site HTTPS frontends get `SameSite=None` and `Secure`.
+- Pretty permalinks use cookie `Path=/wp-json/`. Plain permalinks use `/`.
+- Restrict CORS origins to the real frontend domains. Consider a reverse proxy instead of cross-site cookies.
 
 The plugin automatically uses secure settings in production environments.

@@ -20,7 +20,7 @@ define('JWT_AUTH_COOKIE_NAME', 'auth_session');
 define('JWT_AUTH_COOKIE_SAMESITE', 'Strict');
 define('JWT_AUTH_COOKIE_SECURE', true);
 define('JWT_AUTH_COOKIE_HTTPONLY', true);
-define('JWT_AUTH_COOKIE_PATH', '/wp-json/jwt/v1/');
+define('JWT_AUTH_COOKIE_PATH', '/wp-json/');
 define('JWT_AUTH_COOKIE_DOMAIN', '');
 define('JWT_AUTH_COOKIE_LIFETIME', 7 * DAY_IN_SECONDS);
 
@@ -29,10 +29,10 @@ define('JWT_AUTH_COOKIE_AUTO_DETECT', false);
 ```
 
 ```php
-// wp-config.php - Development
+// wp-config.php - Development (same-site HTTP, including another localhost port)
 define('JWT_AUTH_COOKIE_SECURE', false); // Allow HTTP
-define('JWT_AUTH_COOKIE_SAMESITE', 'None'); // Allow cross-origin
-define('JWT_AUTH_COOKIE_AUTO_DETECT', true); // Use environment defaults
+define('JWT_AUTH_COOKIE_SAMESITE', 'Lax');
+define('JWT_AUTH_COOKIE_AUTO_DETECT', true);
 ```
 
 ### Using Filters (functions.php or plugin)
@@ -78,7 +78,7 @@ add_filter('jwt_auth_cookie_lifetime', function($lifetime, $config) {
 | `JWT_AUTH_COOKIE_SAMESITE` | string | SameSite attribute | `'Strict'`, `'Lax'`, or `'None'` |
 | `JWT_AUTH_COOKIE_SECURE` | bool | Require HTTPS | `true` |
 | `JWT_AUTH_COOKIE_HTTPONLY` | bool | Prevent JavaScript access | `true` (always recommended) |
-| `JWT_AUTH_COOKIE_PATH` | string | Cookie path | `'/'` or `'/wp-json/jwt/v1/'` |
+| `JWT_AUTH_COOKIE_PATH` | string | Cookie path | `'/'` or `'/wp-json/'` |
 | `JWT_AUTH_COOKIE_DOMAIN` | string | Cookie domain | `''` or `'.example.com'` |
 | `JWT_AUTH_COOKIE_LIFETIME` | int | Cookie lifetime in seconds | `DAY_IN_SECONDS` |
 | `JWT_AUTH_COOKIE_AUTO_DETECT` | bool | Enable environment auto-detection | `true` |
@@ -155,38 +155,57 @@ add_filter('jwt_auth_cookie_environment_defaults', function($defaults, $environm
 
 ## Environment Detection
 
-The plugin automatically detects your environment using:
+The plugin detects the environment in this order:
 
-1. **`wp_get_environment_type()`** (WordPress 5.5+)
-2. **Domain patterns**:
-   - Development: `localhost`, `*.local`, `*.test`, or `WP_DEBUG` enabled
-   - Staging: domains containing "staging", "dev", or "test"
-   - Production: all others
+1. **Explicit `WP_ENVIRONMENT_TYPE`** (constant or environment variable). `local` is treated as development. This wins over the host, including on localhost.
+2. **Host and debug fallback**, used when that value is unset. WordPress 5.5+ still returns `production` from `wp_get_environment_type()` in that case; the plugin does not treat that default as an explicit choice.
+   - Development: `localhost`, `127.0.0.1`, `::1`, `*.local`, `*.test`, `*.localhost`, or `WP_DEBUG`
+   - Staging: host contains `staging`, `dev`, or `test`
+   - Production: everything else
 
-### Environment-Specific Defaults
+### Runtime cookie attributes
 
-When auto-detection is enabled:
+`SameSite=None` is never sent without `Secure`. Another port on the same host is same-site. Sibling subdomains (`app.example.com` and `api.example.com`) are same-site. `SameSite=None; Secure` is selected only for a cross-site request when the site is HTTPS.
+
+| Environment | Transport | Relationship | SameSite | Secure | Path |
+| --- | --- | --- | --- | --- | --- |
+| development | HTTP | same-site (including another localhost port) | Lax | no | `/` |
+| development | HTTP | cross-site | Lax | no | `/` |
+| development | HTTPS | same-site | Lax | yes | `/` |
+| development | HTTPS | cross-site | None | yes | `/` |
+| staging | HTTP | same-site | Lax | yes | `/` |
+| staging | HTTPS | same-site | Lax | yes | `/` |
+| staging | HTTPS | cross-site | None | yes | `/` |
+| production | HTTP | same-site or cross-site | Strict | yes | `/wp-json/` or `/` |
+| production | HTTPS | same-site | Strict | yes | `/wp-json/` or `/` |
+| production | HTTPS | cross-site | None | yes | `/wp-json/` or `/` |
+
+Production `Path` is `/wp-json/` (or `/blog/wp-json/` in a subdirectory) when pretty permalinks are on. Plain permalinks (`/?rest_route=`) use the home path, usually `/`, because a `/wp-json/` cookie is not sent to that URL. Staging and development use `/`.
+
+Static defaults from `JuanMa_JWT_Auth_Pro_Cookie_Config::get_environment_defaults()` (no `Origin` header) are:
 
 #### Development
 ```php
-'secure'   => is_ssl(),  // Only if using HTTPS
-'samesite' => 'None',    // Allow cross-origin for SPAs
+'secure'   => false, // runtime follows HTTPS
+'samesite' => 'Lax',
 'path'     => '/',
 ```
 
 #### Staging
 ```php
 'secure'   => true,
-'samesite' => 'Lax',  // Relaxed for testing
+'samesite' => 'Lax',
 'path'     => '/',
 ```
 
 #### Production
 ```php
 'secure'   => true,
-'samesite' => 'Strict',  // Maximum security
-'path'     => '/wp-json/jwt/v1/',  // Restricted path
+'samesite' => 'Strict',
+'path'     => '/wp-json/',
 ```
+
+There is no `JWT_AUTH_DEBUG` constant. When `WP_DEBUG` is true, `wp_auth_jwt_set_cookie()` logs the path, `Secure`, `SameSite`, and any developer hint via `error_log`.
 
 ## Configuration Priority
 
@@ -202,20 +221,19 @@ Understanding the order helps you override settings correctly:
 4. Hard-coded Defaults                      ← Fallback
 ```
 
-## Debug Mode
+## Debug logging
 
-Enable debug logging to see which configuration is being used:
-
-```php
-// wp-config.php
-define('JWT_AUTH_DEBUG', true);
-```
-
-This will log configuration details to `wp-content/debug.log`:
+There is no `JWT_AUTH_DEBUG` constant. With `WP_DEBUG` enabled, setting the refresh cookie writes lines like:
 
 ```
-[JWT Auth Cookie Config] env=development, auto_detect=yes, samesite=None, secure=no, httponly=yes, path=/
+JWT Cookie Debug - Setting cookie: wp_jwt_refresh_token
+JWT Cookie Debug - Path: /
+JWT Cookie Debug - Secure: false
+JWT Cookie Debug - SameSite: Lax
+JWT Cookie Debug - Hint: ...
 ```
+
+A missing refresh cookie on `POST /jwt/v1/refresh` returns `missing_refresh_token` plus the same hint in the error message and in `data.hint`. Production or staging without HTTPS also raises a Site Health test (`jmjap_refresh_cookie_https`) and an admin notice. Development HTTP is a Site Health recommendation, not an admin error, because same-site HTTP still works.
 
 ## Common Use Cases
 
@@ -340,7 +358,7 @@ define('JWT_AUTH_COOKIE_SAMESITE', 'Lax');
 // Strict security for mobile app backend
 define('JWT_AUTH_COOKIE_SAMESITE', 'Strict');
 define('JWT_AUTH_COOKIE_SECURE', true);
-define('JWT_AUTH_COOKIE_PATH', '/wp-json/jwt/v1/');
+define('JWT_AUTH_COOKIE_PATH', '/wp-json/');
 define('JWT_AUTH_COOKIE_LIFETIME', 7 * DAY_IN_SECONDS);
 ```
 
@@ -356,11 +374,11 @@ $config = JWT_Cookie_Config::get_config();
 // Returns:
 array(
     'enabled'     => true,
-    'name'        => 'jwtauth_session',
+    'name'        => 'wp_jwt_refresh_token',
     'samesite'    => 'Strict',
     'secure'      => true,
     'httponly'    => true,
-    'path'        => '/wp-json/jwt/v1/',
+    'path'        => '/wp-json/',
     'domain'      => '',
     'lifetime'    => 86400,
     'environment' => 'production',
