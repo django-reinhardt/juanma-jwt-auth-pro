@@ -42,8 +42,12 @@ fi
 
 echo -e "\n${GREEN}Step 1: Installing production dependencies...${NC}"
 
-# Install production dependencies in plugin directory
+# Install production dependencies from the committed lockfile.
 cd "$PLUGIN_DIR"
+if [ ! -f composer.lock ]; then
+    echo -e "${RED}Error: plugin/juanma-jwt-auth-pro/composer.lock is missing. Refusing to resolve floating versions.${NC}"
+    exit 1
+fi
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
 cd - > /dev/null
 
