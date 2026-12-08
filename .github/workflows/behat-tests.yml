@@ -23,16 +23,19 @@ jobs:
           - name: WordPress 7.1.5
             core: https://wordpress.org/wordpress-7.1.5.zip
             php: ""
+            plugins: ""
             experimental: false
             check_debug: true
           - name: WordPress trunk
             core: https://wordpress.org/nightly-builds/wordpress-latest.zip
             php: ""
+            plugins: ""
             experimental: true
             check_debug: true
           - name: WordPress 6.2.8
             core: https://wordpress.org/wordpress-6.2.8.zip
             php: ""
+            plugins: '["./plugin/juanma-jwt-auth-pro"]'
             experimental: false
             check_debug: false
     steps:
@@ -66,6 +69,7 @@ jobs:
         env:
           WP_ENV_CORE: ${{ matrix.core }}
           WP_ENV_PHP: ${{ matrix.php }}
+          WP_ENV_PLUGINS: ${{ matrix.plugins }}
         run: sh bin/select-wp-core.sh
 
       - name: Start wp-env
