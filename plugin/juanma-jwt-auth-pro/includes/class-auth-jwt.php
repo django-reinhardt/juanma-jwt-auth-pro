@@ -42,6 +42,11 @@ class JuanMa_JWT_Auth_Pro {
 	private const REST_NAMESPACE = 'jwt/v1';
 
 	/**
+	 * Runs after filters that enable application passwords because REST_REQUEST is set.
+	 */
+	private const APPLICATION_PASSWORD_BLOCK_PRIORITY = PHP_INT_MAX;
+
+	/**
 	 * Refresh token manager instance.
 	 *
 	 * Null until a real signing secret is configured.
@@ -186,7 +191,7 @@ class JuanMa_JWT_Auth_Pro {
 			);
 		}
 
-		$user = wp_authenticate( $username, $password );
+		$user = $this->authenticate_for_token( $username, $password );
 
 		if ( is_wp_error( $user ) ) {
 			return wp_auth_jwt_error_response(
@@ -232,6 +237,53 @@ class JuanMa_JWT_Auth_Pro {
 			$response_data,
 			'Authentication successful'
 		);
+	}
+
+	/**
+	 * Authenticate with the account password, not an application password.
+	 *
+	 * Core allows an application password when REST_REQUEST or XMLRPC_REQUEST
+	 * is set, which a real /wp-json/ request defines before dispatch. The
+	 * token endpoint still calls wp_authenticate(), so that check would succeed
+	 * here. Returning false from application_password_is_api_request for this
+	 * call only makes core skip it. Basic Auth uses wp_validate_application_password()
+	 * on other requests, outside this window, and is unchanged.
+	 *
+	 * The callback is removed before returning. If a later filter of the same
+	 * priority turns the flag back on and an application password still
+	 * authenticates, this still returns an error. issue_token() reports that
+	 * as invalid_credentials.
+	 *
+	 * @param string $username Account login or email.
+	 * @param string $password Account password.
+	 * @return WP_User|WP_Error User, or an error when authentication fails.
+	 */
+	private function authenticate_for_token( $username, $password ) {
+		$app_logins_before   = did_action( 'application_password_did_authenticate' );
+		$block_app_passwords = static function () {
+			return false;
+		};
+		add_filter(
+			'application_password_is_api_request',
+			$block_app_passwords,
+			self::APPLICATION_PASSWORD_BLOCK_PRIORITY
+		);
+
+		try {
+			$user = wp_authenticate( $username, $password );
+		} finally {
+			remove_filter(
+				'application_password_is_api_request',
+				$block_app_passwords,
+				self::APPLICATION_PASSWORD_BLOCK_PRIORITY
+			);
+		}
+
+		if ( did_action( 'application_password_did_authenticate' ) > $app_logins_before ) {
+			return new WP_Error( 'invalid_credentials', 'Invalid username or password' );
+		}
+
+		return $user;
 	}
 
 	/**

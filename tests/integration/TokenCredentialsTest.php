@@ -2,27 +2,19 @@
 /**
  * Which credentials POST /jwt/v1/token accepts.
  *
- * The route reads username and password and passes them to wp_authenticate().
- * This plugin does not create or check application passwords itself. Core does,
- * inside wp_authenticate_application_password(), and only when that callback
- * decides the call is an API request.
+ * The route passes username and password to wp_authenticate(). Core will also
+ * accept a WordPress application password when the request is an API request:
+ * REST_REQUEST or XMLRPC_REQUEST is defined, or application_password_is_api_request
+ * returns true. rest_api_loaded() defines REST_REQUEST for an HTTP /wp-json/
+ * request before dispatch. rest_do_request() does not define it.
  *
- * An HTTP hit on /wp-json/ goes through rest_api_loaded(), which defines
- * REST_REQUEST before WP_REST_Server::dispatch(). rest_do_request() and
- * rest_get_server()->dispatch() do not define REST_REQUEST. Core's default
- * for application_password_is_api_request is therefore false during these
- * tests, and an application password is rejected until that filter is true.
- * That filter is the same gate REST_REQUEST flips on a real REST HTTP request.
- *
- * PHPUnit defines PHPUNIT_COMPOSER_INSTALL, and the toolkit's Cookie::set()
- * returns without calling setcookie() in that case. The refresh token is still
- * stored. The revocation test reads the plaintext from RefreshTokenManager::store(),
- * which is the value the endpoint would have placed in the refresh cookie.
+ * The token endpoint turns that flag off for its own wp_authenticate() call,
+ * including when a real REST request has already defined REST_REQUEST. An
+ * application password is then the same 403 invalid_credentials as a wrong
+ * password. Basic Auth on other REST routes still uses core.
  *
  * @package JM_JWTAuthPro
  */
-
-use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\RefreshTokenManager;
 
 /**
  * Token endpoint credential coverage.
@@ -30,20 +22,6 @@ use JuanmaJwtAuthPro\Vendor\WPRestAuth\AuthToolkit\Token\RefreshTokenManager;
 class TokenCredentialsTest extends WP_UnitTestCase {
 
 	const PASSWORD = 'Normal-Password-9';
-
-	/**
-	 * Auth handler whose refresh-token manager was swapped, if any.
-	 *
-	 * @var JuanMa_JWT_Auth_Pro|null
-	 */
-	private $spied_auth = null;
-
-	/**
-	 * Refresh-token manager installed by the plugin, restored after a spy.
-	 *
-	 * @var RefreshTokenManager|null
-	 */
-	private $original_manager = null;
 
 	/**
 	 * Build a fresh REST server and drop credential filters left by a test.
@@ -59,10 +37,9 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Restore managers, filters, and cookies.
+	 * Restore filters, Basic Auth variables, and the current user.
 	 */
 	public function tearDown(): void {
-		$this->restore_refresh_manager();
 		$this->clear_credential_state();
 
 		global $wp_rest_server;
@@ -109,11 +86,10 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Application password, feature available, request made with rest_do_request().
+	 * Application password on a dispatched request that core does not treat as an API request.
 	 *
-	 * dispatch() does not define REST_REQUEST, so core never checks the
-	 * application password and the endpoint returns the same 403 as a wrong
-	 * password.
+	 * rest_do_request() does not define REST_REQUEST, so core would already
+	 * skip the application password. The endpoint still returns 403.
 	 */
 	public function testApplicationPasswordRejectedWhenDispatchIsNotAnApiRequest(): void {
 		$this->allow_application_passwords();
@@ -129,33 +105,50 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Same call as a real REST HTTP request, where REST_REQUEST is defined.
+	 * Application password when the request is an API request, as a real /wp-json/ call is.
 	 *
-	 * application_password_is_api_request is forced true, which is the value
-	 * core computes when REST_REQUEST is true. The application password is
-	 * then accepted and a token is issued. The password is sent in the spaced
-	 * groups WordPress shows after creation; core strips non-alphanumeric
-	 * characters before comparing it.
+	 * application_password_is_api_request is what core sets from REST_REQUEST.
+	 * The token endpoint still rejects the application password, and the
+	 * account password still issues a token. The API-request flag is still
+	 * true afterwards, so the endpoint's block did not leak.
 	 */
-	public function testApplicationPasswordAcceptedWhenRequestIsAnApiRequest(): void {
+	public function testApplicationPasswordRejectedWhenRequestIsAnApiRequest(): void {
 		$this->allow_application_passwords();
 		$this->mark_request_as_api();
 		$this->assertTrue( wp_is_application_passwords_available() );
 		$this->assertTrue( $this->core_treats_request_as_application_password_api() );
 
+		$user = $this->create_login_user();
+		$app  = $this->create_application_password( $user['id'] );
+
+		$rejected = $this->post_token( $user['login'], $app['password'] );
+		$this->assert_error( $rejected, 403, 'invalid_credentials' );
+		$this->assertTrue( $this->core_treats_request_as_application_password_api() );
+
+		$normal = $this->post_token( $user['login'], self::PASSWORD );
+		$this->assert_token_issued( $normal, $user['id'] );
+	}
+
+	/**
+	 * Application password with the account email in the username field.
+	 */
+	public function testApplicationPasswordRejectedWhenEmailIsTheUsername(): void {
+		$this->allow_application_passwords();
+		$this->mark_request_as_api();
+
 		$user     = $this->create_login_user();
 		$app      = $this->create_application_password( $user['id'] );
-		$response = $this->post_token( $user['login'], $app['password'] );
+		$response = $this->post_token( $user['email'], $app['password'] );
 
-		$this->assert_token_issued( $response, $user['id'] );
+		$this->assert_error( $response, 403, 'invalid_credentials' );
+		$this->assertTrue( $this->core_treats_request_as_application_password_api() );
 	}
 
 	/**
 	 * wp_is_application_passwords_available false, even on an API request.
 	 *
-	 * The application password is rejected. The account's normal password
-	 * still issues a token. The HTTP error stays invalid_credentials; the
-	 * endpoint does not forward core's application_passwords_disabled code.
+	 * The application password is rejected. The account password still issues
+	 * a token.
 	 */
 	public function testApplicationPasswordRejectedWhenAvailabilityFilterDisablesThem(): void {
 		$user = $this->create_login_user();
@@ -175,44 +168,31 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A deleted application password cannot mint another token.
+	 * The same application password still authenticates Basic Auth on a normal REST route.
 	 *
-	 * The refresh token issued with that password is not tied to it. Deleting
-	 * the application password leaves the refresh session in place, and
-	 * POST /jwt/v1/refresh still succeeds with that cookie.
+	 * GET /wp/v2/users/me goes through core's determine_current_user callback,
+	 * wp_validate_application_password(). The token endpoint's block is not
+	 * active there. The check runs before and after a rejected /token call.
 	 */
-	public function testRevokedApplicationPasswordCannotIssueTokenRefreshStillWorks(): void {
+	public function testApplicationPasswordStillAuthenticatesRestBasicAuth(): void {
 		$this->allow_application_passwords();
 		$this->mark_request_as_api();
 
 		$user = $this->create_login_user();
 		$app  = $this->create_application_password( $user['id'] );
-		$spy  = $this->spy_on_refresh_tokens();
 
-		$issued = $this->post_token( $user['login'], $app['password'] );
-		$this->assert_token_issued( $issued, $user['id'] );
-		$this->assertNotEmpty( $spy->plaintexts );
-		$refresh_token = $spy->plaintexts[0];
+		$before = $this->basic_auth_me( $user['login'], $app['password'] );
+		$this->assert_basic_auth_user( $before, $user['id'] );
 
-		$auth = $this->plugin_auth();
-		$this->assertSame( 1, $auth->list_active_sessions( 1, 20, $user['id'] )['total'] );
+		$rejected = $this->post_token( $user['login'], $app['password'] );
+		$this->assert_error( $rejected, 403, 'invalid_credentials' );
+		$this->assertTrue( $this->core_treats_request_as_application_password_api() );
 
-		$deleted = WP_Application_Passwords::delete_application_password( $user['id'], $app['uuid'] );
-		$this->assertTrue( true === $deleted );
-		$this->assertNull( WP_Application_Passwords::get_user_application_password( $user['id'], $app['uuid'] ) );
+		$after = $this->basic_auth_me( $user['login'], $app['password'] );
+		$this->assert_basic_auth_user( $after, $user['id'] );
 
-		$again = $this->post_token( $user['login'], $app['password'] );
-		$this->assert_error( $again, 403, 'invalid_credentials' );
-		$this->assertSame( 1, $auth->list_active_sessions( 1, 20, $user['id'] )['total'] );
-
-		$_COOKIE[ JuanMa_JWT_Auth_Pro::REFRESH_COOKIE_NAME ] = $refresh_token;
-		$refresh = $this->dispatch( new WP_REST_Request( 'POST', '/jwt/v1/refresh' ) );
-
-		$this->assertSame( 200, $refresh->get_status() );
-		$data = $refresh->get_data();
-		$this->assertTrue( $data['success'] );
-		$this->assertNotEmpty( $data['data']['access_token'] );
-		$this->assertSame( 'Bearer', $data['data']['token_type'] );
+		$normal = $this->post_token( $user['login'], self::PASSWORD );
+		$this->assert_token_issued( $normal, $user['id'] );
 	}
 
 	/**
@@ -323,12 +303,13 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Remove filters and the refresh cookie.
+	 * Remove filters, Basic Auth credentials, and the refresh cookie.
 	 */
 	private function clear_credential_state(): void {
 		remove_filter( 'wp_is_application_passwords_available', array( $this, 'filter_application_passwords_on' ) );
 		remove_filter( 'wp_is_application_passwords_available', array( $this, 'filter_application_passwords_off' ) );
 		remove_filter( 'application_password_is_api_request', array( $this, 'filter_request_is_api' ) );
+		unset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
 		unset( $_COOKIE[ JuanMa_JWT_Auth_Pro::REFRESH_COOKIE_NAME ] );
 		unset( $_SERVER['HTTP_COOKIE'] );
 		wp_set_current_user( 0 );
@@ -382,6 +363,25 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * GET /wp/v2/users/me with HTTP Basic Auth using an application password.
+	 *
+	 * The current user is cleared first, which is what serve_request() does,
+	 * so determine_current_user runs and core can apply the application password.
+	 *
+	 * @param string $login    Account login.
+	 * @param string $password Application password, spaces allowed.
+	 * @return WP_REST_Response
+	 */
+	private function basic_auth_me( $login, $password ): WP_REST_Response {
+		$_SERVER['PHP_AUTH_USER'] = $login;
+		$_SERVER['PHP_AUTH_PW']   = $password;
+		wp_set_current_user( 0 );
+		$GLOBALS['current_user'] = null;
+
+		return $this->dispatch( new WP_REST_Request( 'GET', '/wp/v2/users/me' ) );
+	}
+
+	/**
 	 * POST /jwt/v1/token with a JSON body.
 	 *
 	 * @param string|null $username Username field, or null to omit it.
@@ -425,58 +425,6 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Plugin auth handler that serves the registered routes.
-	 *
-	 * @return JuanMa_JWT_Auth_Pro
-	 */
-	private function plugin_auth(): JuanMa_JWT_Auth_Pro {
-		$property = new ReflectionProperty( JuanMa_JWT_Sessions::class, 'auth' );
-		$property->setAccessible( true );
-		$auth = $property->getValue();
-		$this->assertInstanceOf( JuanMa_JWT_Auth_Pro::class, $auth );
-		return $auth;
-	}
-
-	/**
-	 * Record plaintext refresh tokens passed to the live auth handler.
-	 *
-	 * @return JMJAP_TokenEndpointRefreshTokenSpy
-	 */
-	private function spy_on_refresh_tokens(): JMJAP_TokenEndpointRefreshTokenSpy {
-		$auth     = $this->plugin_auth();
-		$property = new ReflectionProperty( JuanMa_JWT_Auth_Pro::class, 'refresh_token_manager' );
-		$property->setAccessible( true );
-		$current  = $property->getValue( $auth );
-		$this->assertInstanceOf( RefreshTokenManager::class, $current );
-
-		global $wpdb;
-		$spy = new JMJAP_TokenEndpointRefreshTokenSpy(
-			$wpdb->prefix . 'jwt_refresh_tokens',
-			wp_auth_jwt_configured_secret(),
-			'jwt'
-		);
-		$property->setValue( $auth, $spy );
-		$this->spied_auth        = $auth;
-		$this->original_manager  = $current;
-		return $spy;
-	}
-
-	/**
-	 * Put the plugin's refresh-token manager back.
-	 */
-	private function restore_refresh_manager(): void {
-		if ( ! $this->spied_auth instanceof JuanMa_JWT_Auth_Pro || ! $this->original_manager instanceof RefreshTokenManager ) {
-			return;
-		}
-
-		$property = new ReflectionProperty( JuanMa_JWT_Auth_Pro::class, 'refresh_token_manager' );
-		$property->setAccessible( true );
-		$property->setValue( $this->spied_auth, $this->original_manager );
-		$this->spied_auth       = null;
-		$this->original_manager = null;
-	}
-
-	/**
 	 * Assert a token response for this user.
 	 *
 	 * @param WP_REST_Response $response Response.
@@ -492,6 +440,18 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Assert Basic Auth reached /wp/v2/users/me as this user.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @param int              $user_id  Expected user ID.
+	 */
+	private function assert_basic_auth_user( WP_REST_Response $response, int $user_id ): void {
+		$this->assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertSame( $user_id, (int) $data['id'] );
+	}
+
+	/**
 	 * Assert an error response code and status.
 	 *
 	 * @param WP_REST_Response $response Response.
@@ -503,32 +463,5 @@ class TokenCredentialsTest extends WP_UnitTestCase {
 		$data = $response->get_data();
 		$this->assertIsArray( $data );
 		$this->assertSame( $code, $data['code'] );
-	}
-}
-
-/**
- * Records refresh-token plaintexts and stores them with the real manager.
- */
-class JMJAP_TokenEndpointRefreshTokenSpy extends RefreshTokenManager {
-
-	/**
-	 * Plaintext refresh tokens passed to store(), in order.
-	 *
-	 * @var array<int, string>
-	 */
-	public $plaintexts = array();
-
-	/**
-	 * Store and keep the plaintext argument.
-	 *
-	 * @param int    $user_id       User ID.
-	 * @param string $refresh_token Plain refresh token.
-	 * @param int    $expires_at    Expiration timestamp.
-	 * @param array  $metadata      Optional metadata.
-	 * @return bool
-	 */
-	public function store( int $user_id, string $refresh_token, int $expires_at, array $metadata = array() ): bool {
-		$this->plaintexts[] = $refresh_token;
-		return parent::store( $user_id, $refresh_token, $expires_at, $metadata );
 	}
 }
