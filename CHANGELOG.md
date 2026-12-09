@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-09
+
 ### Changed
 - `POST /jwt/v1/token` accepts only the account password, sent as the username or the email. A WordPress application password is rejected with 403 `invalid_credentials`, including when the request is a real REST request and core would otherwise accept that password. Application passwords are unchanged for the rest of WordPress, including HTTP Basic Auth on other REST routes. A site that currently sends an application password to `/jwt/v1/token` must use the account password for that call.
 
@@ -251,5 +253,6 @@ For issues, questions, or contributions:
 - Review documentation in the `/DOCS` directory
 - Check the Help tab in plugin settings
 
-[Unreleased]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.0...HEAD
+[Unreleased]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.1...HEAD
+[1.3.1]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/juanma-wp/juanma-jwt-auth-pro/compare/1.2.1...1.3.0
