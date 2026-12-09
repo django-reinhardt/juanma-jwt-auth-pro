@@ -4,7 +4,7 @@ Donate link: https://github.com/juanma-wp/jwt-auth-pro-wp-rest-api
 Tags: jwt, authentication, rest-api, security, tokens
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -113,7 +113,7 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 
 == Changelog ==
 
-= Unreleased =
+= 1.3.1 =
 * `POST /jwt/v1/token` accepts only the account password (username or email). An application password is rejected with 403 invalid_credentials, including on a REST request where core would otherwise allow it. Application passwords still work for other WordPress requests, including REST Basic Auth. Clients that send an application password to this endpoint need to send the account password instead.
 
 = 1.3.0 =
@@ -138,6 +138,9 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 * IP and User Agent metadata for enhanced security
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+Application passwords are no longer accepted at /jwt/v1/token, so use the account password. Basic Auth with application passwords on other routes is unchanged.
 
 = 1.3.0 =
 Changing a password now revokes that user's refresh sessions. Saved token lifetimes in Settings apply. Refresh cookies follow toolkit 1.3.0: development HTTP uses SameSite=Lax, and SameSite=None requires HTTPS. Production or staging without HTTPS shows a warning. Cross-origin requests need the front end's origin in CORS Allowed Origins. An empty list denies them. A bare asterisk is ignored. An asterisk inside a host matches exactly one DNS label, and the scheme and port must match exactly.
