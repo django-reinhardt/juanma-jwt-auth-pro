@@ -113,6 +113,9 @@ Changing a password revokes that user's refresh sessions. Return false from `jua
 
 == Changelog ==
 
+= Unreleased =
+* `POST /jwt/v1/token` accepts only the account password (username or email). An application password is rejected with 403 invalid_credentials, including on a REST request where core would otherwise allow it. Application passwords still work for other WordPress requests, including REST Basic Auth. Clients that send an application password to this endpoint need to send the account password instead.
+
 = 1.3.0 =
 * Sessions screen (Settings → JuanMa JWT Auth Pro → Sessions) to list and revoke refresh-token sessions. The same actions are available on user profiles and via `GET` and `DELETE /jwt/v1/sessions`. Revoking blocks refresh; an access token that was already issued stays valid until it expires. Changing a password revokes that user's refresh sessions.
 * Bearer tokens that are not this plugin's JWT are left for other authentication plugins.
