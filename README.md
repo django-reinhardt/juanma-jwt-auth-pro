@@ -14,6 +14,9 @@
 [![Plugin Check](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml/badge.svg?branch=main)](https://github.com/juanma-wp/juanma-jwt-auth-pro/actions/workflows/plugin-check.yml)
 [![GitHub release](https://img.shields.io/github/v/release/juanma-wp/juanma-jwt-auth-pro)](https://github.com/juanma-wp/juanma-jwt-auth-pro/releases/latest)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL--2.0--or--later-blue)](https://www.gnu.org/licenses/gpl-2.0.html)
+[![Website](https://img.shields.io/badge/Website-blue)](https://jwt-auth-pro.juanma.codes/)
+[![WordPress.org](https://img.shields.io/badge/-WordPress.org-blue?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/juanma-jwt-auth-pro/)
+[![Docs](https://img.shields.io/badge/Docs-blue)](https://jwt-auth-pro.juanma.codes/docs/)
 
 <!--
 Playground badge stays commented out until a stable built-zip URL exists.
