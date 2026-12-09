@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The OpenAPI document served at `/wp-json/jwt/v1/openapi` includes the sessions routes, uses the plugin version, and describes WordPress REST errors as `{ code, message, data: { status } }`. The refresh-cookie example no longer uses `Path=/wp-json/jwt/v1/`. `POST /token` notes that `username` may be an email and that, since 1.3.1, an application password is rejected with 403 `invalid_credentials`.
+- Cookie docs no longer tell you to set `JWT_AUTH_COOKIE_NAME`, `JWT_AUTH_COOKIE_LIFETIME`, or `JWT_AUTH_COOKIE_ENABLED`. Those constants do not change the refresh cookie. `jwt_auth_cookie_*` filters override constants.
+
 ## [1.3.1] - 2026-12-09
 
 ### Changed

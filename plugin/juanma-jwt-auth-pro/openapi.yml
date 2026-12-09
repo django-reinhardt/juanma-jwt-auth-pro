@@ -2,24 +2,23 @@ openapi: 3.0.3
 info:
   title: JWT Auth Pro for WP REST API
   description: |
-    Modern JWT authentication with refresh tokens for WordPress REST API - built for SPAs and mobile apps.
+    JWT authentication with short-lived access tokens and refresh tokens in an HTTP-only cookie, for WordPress REST API clients.
 
-    This API implements OAuth 2.0 best practices with short-lived access tokens and secure refresh tokens.
+    Successful responses from `/token`, `/refresh`, `/logout`, and `/verify` use `{ success, data, message }`.
+    Errors are WordPress REST errors (`WP_Error`): `{ code, message, data: { status } }`.
+    `GET /sessions` returns `{ items, total }` and is not wrapped in that success envelope.
+    Revoking a refresh session stops that session from being refreshed. An access token that was already issued stays valid until it expires. Last use is not recorded.
 
-    ## Key Features
-    - Short-lived JWT access tokens (configurable, default 1 hour)
-    - Secure HTTP-only refresh tokens stored in database
-    - Automatic token rotation and revocation capabilities
-    - Protection against XSS attacks via HTTP-only cookies
-    - Complete token lifecycle management with user session tracking
-    - CORS support optimized for modern web applications
-
-    ## Authentication Flow
-    1. Obtain tokens using `/token` endpoint with username/password
-    2. Use the `access_token` in the Authorization header as `Bearer {token}`
-    3. Refresh the token using `/refresh` endpoint before expiration
-    4. Logout using `/logout` endpoint to revoke tokens
-  version: 1.0.0
+    ## Authentication flow
+    1. `POST /token` with the account username (or email) and password. Since 1.3.1 an application password is rejected.
+    2. Send `Authorization: Bearer {access_token}` on later requests.
+    3. `POST /refresh` before the access token expires. The browser sends the refresh cookie.
+    4. `POST /logout` revokes the refresh token in that cookie and clears it.
+    5. Since 1.3.0, `GET` and `DELETE /sessions` list and revoke refresh sessions for a logged-in user.
+  # Plugin header Version (juanma-jwt-auth-pro.php). No release script rewrites
+  # this file. bin/version-badges.php only checks the WordPress and PHP requirement
+  # badges in README.md. Update this by hand when the plugin version changes.
+  version: 1.3.1
   contact:
     name: Juan Manuel Garrido
     url: https://juanma.codes
@@ -34,17 +33,25 @@ servers:
 
 tags:
   - name: Authentication
-    description: JWT authentication endpoints for secure token-based authentication
+    description: Login, refresh, logout, and access-token verification
+  - name: Sessions
+    description: List and revoke refresh sessions (since 1.3.0). Does not revoke access tokens that were already issued.
 
 paths:
   /token:
     post:
-      summary: Obtain Access Token
+      summary: Obtain an access token
       description: |
-        Authenticate with username and password to obtain a JWT access token and a secure HTTP-only refresh token cookie.
+        Authenticate with the WordPress account password and receive a JWT access token.
+        A refresh token is stored hashed and set as the HTTP-only cookie `wp_jwt_refresh_token`.
 
-        The access token should be used in the Authorization header for subsequent API requests.
-        The refresh token is automatically stored in an HTTP-only cookie for security.
+        `username` is the account login or the account email. The route sanitizes it with `sanitize_user()`.
+        WordPress REST passes the request as the second argument, which turns strict mode on. Strict mode still
+        keeps `@` and `.`, and `wp_authenticate()` then accepts the email.
+
+        Since 1.3.1 the account password is required. An application password is rejected with 403 `invalid_credentials`,
+        including when the request is a real REST request and WordPress would otherwise accept that password.
+        Application passwords are unchanged for the rest of WordPress, including HTTP Basic Auth on other REST routes.
       operationId: issueToken
       tags:
         - Authentication
@@ -60,29 +67,33 @@ paths:
               properties:
                 username:
                   type: string
-                  description: WordPress username
+                  description: WordPress account login, or the account email.
                   example: admin
                 password:
                   type: string
                   format: password
-                  description: WordPress password
+                  description: WordPress account password. Not an application password (rejected since 1.3.1).
                   example: password123
       responses:
         '200':
           description: Authentication successful
           headers:
             Set-Cookie:
-              description: HTTP-only refresh token cookie
+              description: |
+                HTTP-only refresh cookie. The name is always `wp_jwt_refresh_token`.
+                Expiry is the refresh-token lifetime (`JMJAP_REFRESH_TTL`, otherwise the saved refresh expiry; default 30 days).
+                `Path` is not `/wp-json/jwt/v1/`. Production with pretty permalinks uses `/wp-json/` (or the home path plus the REST prefix in a subdirectory).
+                Development, staging, and production with plain permalinks use `/` or the home path.
+                The example is the production same-site pretty-permalink default. Development HTTP uses `SameSite=Lax` without `Secure` and `Path=/`.
               schema:
                 type: string
-                example: wp_jwt_refresh_token=xxx; Path=/wp-json/jwt/v1/; HttpOnly; Secure; SameSite=Strict
+                example: wp_jwt_refresh_token=xxx; Path=/wp-json/; HttpOnly; Secure; SameSite=Strict
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
               example:
                 success: true
-                message: Authentication successful
                 data:
                   access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ3cC1yZXN0LWF1dGgtand0Iiwic3ViIjoiMSIsImlhdCI6MTcwOTg1MjQwMCwiZXhwIjoxNzA5ODU2MDAwLCJqdGkiOiJhYmMxMjMiLCJyb2xlcyI6WyJhZG1pbmlzdHJhdG9yIl19.signature
                   token_type: Bearer
@@ -92,100 +103,151 @@ paths:
                     username: admin
                     email: admin@example.com
                     display_name: Administrator
+                    first_name: ""
+                    last_name: ""
+                    registered: "2024-01-01 00:00:00"
                     roles:
                       - administrator
+                    avatar_url: https://secure.gravatar.com/avatar/
+                message: Authentication successful
         '400':
-          description: Missing credentials
+          description: |
+            Missing credentials. Omitting `username` or `password` is WordPress core's 400 `rest_missing_callback_param`
+            (the callback is not run). Sending them as empty strings is the plugin's 400 `missing_credentials`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Username and password are required
-                data:
-                  code: missing_credentials
-                  status: 400
+              examples:
+                omitted:
+                  summary: Parameter absent from the body
+                  value:
+                    code: rest_missing_callback_param
+                    message: "Missing parameter(s): username"
+                    data:
+                      status: 400
+                      params:
+                        - username
+                empty:
+                  summary: Parameter present but empty
+                  value:
+                    code: missing_credentials
+                    message: Username and password are required
+                    data:
+                      status: 400
         '403':
-          description: Invalid credentials
+          description: |
+            Invalid credentials. The same code is used for a wrong account password and, since 1.3.1, for an application password.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
-                success: false
+                code: invalid_credentials
                 message: Invalid username or password
                 data:
-                  code: invalid_credentials
                   status: 403
 
   /refresh:
     post:
-      summary: Refresh Access Token
+      summary: Refresh the access token
       description: |
-        Use the refresh token cookie to obtain a new access token.
+        Read the `wp_jwt_refresh_token` cookie and return a new access token.
 
-        The refresh token is automatically included via HTTP-only cookie.
-        If token rotation is enabled, a new refresh token will also be issued.
+        Rotation is on unless `juanma_jwt_auth_pro_rotate_refresh_token` returns false.
+        When rotation runs, the presented refresh token is revoked, a new cookie is set, and its expiry is now plus the refresh-token lifetime.
+        Returning false from the filter keeps the same refresh token and still issues a new access token.
+        An access token that was already issued is not revoked.
       operationId: refreshToken
       tags:
         - Authentication
       parameters:
         - name: Cookie
           in: header
-          description: HTTP-only refresh token cookie (automatically sent by browser)
+          description: HTTP-only refresh cookie `wp_jwt_refresh_token` (sent by the browser when `credentials` include it).
           required: true
           schema:
             type: string
             example: wp_jwt_refresh_token=xxx
       responses:
         '200':
-          description: Token refreshed successfully
+          description: Token refreshed successfully. The body has no `user` object.
           headers:
             Set-Cookie:
-              description: New HTTP-only refresh token cookie (if token rotation is enabled)
+              description: |
+                New `wp_jwt_refresh_token` cookie when rotation is on (the default).
+                Path follows the same rules as `POST /token`. The example is the production same-site pretty-permalink default, not `Path=/wp-json/jwt/v1/`.
               schema:
                 type: string
-                example: wp_jwt_refresh_token=yyy; Path=/wp-json/jwt/v1/; HttpOnly; Secure; SameSite=Strict
+                example: wp_jwt_refresh_token=yyy; Path=/wp-json/; HttpOnly; Secure; SameSite=Strict
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RefreshResponse'
               example:
                 success: true
-                message: Token refreshed successfully
                 data:
                   access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.newtoken.signature
                   token_type: Bearer
                   expires_in: 3600
+                message: Token refreshed successfully
         '401':
-          description: Invalid or expired refresh token
+          description: |
+            The cookie was missing (`missing_refresh_token`), the refresh token was rejected (`invalid_refresh_token`),
+            or the user no longer exists (`invalid_user`).
+            Since 1.3.0 a missing cookie can append a developer hint to `message` and repeat it in `data.hint`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing:
+                  summary: Cookie was not sent
+                  value:
+                    code: missing_refresh_token
+                    message: Refresh token not found
+                    data:
+                      status: 401
+                invalid:
+                  summary: Unknown, expired, or revoked refresh token
+                  value:
+                    code: invalid_refresh_token
+                    message: Invalid or expired refresh token
+                    data:
+                      status: 401
+                user:
+                  summary: Stored user no longer exists
+                  value:
+                    code: invalid_user
+                    message: User not found
+                    data:
+                      status: 401
+        '500':
+          description: Refresh storage is unavailable because no signing secret is configured.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
-                success: false
-                message: Invalid or expired refresh token
+                code: configuration_error
+                message: JWT authentication is not properly configured
                 data:
-                  code: invalid_refresh_token
-                  status: 401
+                  status: 500
 
   /logout:
     post:
-      summary: Logout
+      summary: Log out
       description: |
-        Revoke the refresh token and clear the authentication cookie.
-
-        This effectively logs out the user by invalidating their refresh token.
-        The access token will still be valid until it expires, but cannot be refreshed.
+        Revoke the refresh token in `wp_jwt_refresh_token` when that cookie is present, then delete the cookie.
+        The response is 200 `Logout successful` even when the cookie is missing.
+        An access token that was already issued stays valid until it expires. Logout does not revoke it.
       operationId: logout
       tags:
         - Authentication
       parameters:
         - name: Cookie
           in: header
-          description: HTTP-only refresh token cookie (automatically sent by browser)
+          description: HTTP-only refresh cookie. Optional. Logout still returns 200 when it is absent.
           required: false
           schema:
             type: string
@@ -201,21 +263,19 @@ paths:
                   success:
                     type: boolean
                     example: true
-                  message:
-                    type: string
-                    example: Logout successful
                   data:
                     type: object
                     example: {}
+                  message:
+                    type: string
+                    example: Logout successful
 
   /verify:
     get:
-      summary: Verify Token
+      summary: Verify an access token
       description: |
-        Verify that the provided JWT access token is valid and return user information.
-
-        Use this endpoint to check if the current access token is still valid
-        and to retrieve the authenticated user's details.
+        Read `Authorization: Bearer` and return the current user when the access token is valid.
+        The user object includes capabilities (`wp_auth_jwt_format_user_data()` is called with sensitive data included).
       operationId: verifyToken
       tags:
         - Authentication
@@ -232,9 +292,6 @@ paths:
                   success:
                     type: boolean
                     example: true
-                  message:
-                    type: string
-                    example: Token is valid
                   data:
                     type: object
                     properties:
@@ -243,9 +300,11 @@ paths:
                         example: true
                       user:
                         $ref: '#/components/schemas/UserData'
+                  message:
+                    type: string
+                    example: Token is valid
               example:
                 success: true
-                message: Token is valid
                 data:
                   valid: true
                   user:
@@ -255,18 +314,222 @@ paths:
                     display_name: Administrator
                     roles:
                       - administrator
+                message: Token is valid
         '401':
-          description: Invalid or expired token
+          description: |
+            No authenticated user (`not_authenticated`), or the bearer token was rejected
+            (`invalid_token`, `invalid_token_subject`, `invalid_token_user`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing:
+                  summary: No bearer token and no logged-in user
+                  value:
+                    code: not_authenticated
+                    message: No valid token provided
+                    data:
+                      status: 401
+                invalid:
+                  summary: Bearer token failed verification
+                  value:
+                    code: invalid_token
+                    message: Invalid or expired JWT token
+                    data:
+                      status: 401
+        '500':
+          description: A bearer token was sent and no signing secret is configured.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
-                success: false
-                message: Invalid or expired JWT token
+                code: jwt_secret_missing
+                message: JWT secret not configured
                 data:
-                  code: invalid_token
+                  status: 500
+
+  /sessions:
+    get:
+      summary: List active refresh sessions
+      description: |
+        Since 1.3.0. The permission callback is `is_user_logged_in()`. A Bearer access token from this plugin authenticates that request.
+
+        With no `user` parameter, a caller who has `manage_options` receives every active session. Any other logged-in user receives only their own.
+
+        With `user`, the caller must be that user, or have `edit_users` or `manage_options`. Otherwise the response is 403 `jwt_session_forbidden`.
+
+        The body is `{ items, total }` from `RefreshTokenManager::listActive()`. It is not wrapped as `{ success, data, message }`.
+        Each item has `id`, `user_id`, `created_at`, `expires_at`, `ip_address`, and `user_agent`. There is no last-used field.
+        `per_page` defaults to 20 when it is omitted or not positive. Values above 100 are clamped to 100.
+      operationId: listSessions
+      tags:
+        - Sessions
+      parameters:
+        - name: user
+          in: query
+          required: false
+          description: User ID to list. Omit it to list the current user, or every user when the caller has `manage_options`.
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          description: 1-based page. Values below 1 are treated as 1.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: per_page
+          in: query
+          required: false
+          description: Page size. Omitted or non-positive values become 20. Values above 100 are clamped to 100.
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Active sessions. Not the success envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+              example:
+                items:
+                  - id: "15"
+                    user_id: "1"
+                    created_at: "1709852400"
+                    expires_at: "1712444400"
+                    ip_address: "203.0.113.10"
+                    user_agent: Mozilla/5.0
+                total: 1
+        '401':
+          description: Not logged in. WordPress returns this when the permission callback is false.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: rest_forbidden
+                message: Sorry, you are not allowed to do that.
+                data:
                   status: 401
+        '403':
+          description: Logged in, but not allowed to list the requested user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: jwt_session_forbidden
+                message: You cannot list these sessions.
+                data:
+                  status: 403
+    delete:
+      summary: Revoke all refresh sessions for a user
+      description: |
+        Since 1.3.0. Requires a logged-in user.
+
+        With no `user` parameter, revokes the current user's refresh sessions.
+        With `user`, the caller must be that user or have `edit_users`. `manage_options` alone is not enough.
+
+        Responds 204. The response data is null. There is no `{ success, data, message }` body.
+        This does not invalidate access tokens that were already issued. Those stay valid until they expire.
+        The next `POST /refresh` for a revoked cookie returns 401 `invalid_refresh_token`.
+      operationId: revokeSessions
+      tags:
+        - Sessions
+      parameters:
+        - name: user
+          in: query
+          required: false
+          description: User ID whose sessions to revoke. Omit it to revoke the current user's sessions.
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Sessions revoked. Response data is null. Access tokens already issued stay valid until they expire.
+        '401':
+          description: Not logged in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: rest_forbidden
+                message: Sorry, you are not allowed to do that.
+                data:
+                  status: 401
+        '403':
+          description: Logged in, but not allowed to revoke that user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: jwt_session_forbidden
+                message: You cannot revoke these sessions.
+                data:
+                  status: 403
+
+  /sessions/{id}:
+    delete:
+      summary: Revoke one refresh session
+      description: |
+        Since 1.3.0. Requires a logged-in user. `id` is the session row id.
+
+        A missing session, or one that is already revoked, is 404 `jwt_session_not_found`. That check runs before the capability check.
+        The caller must own the session or have `edit_users`. Otherwise the response is 403 `jwt_session_forbidden`.
+
+        Responds 204 with null data. This does not invalidate an access token that was already issued.
+      operationId: revokeSession
+      tags:
+        - Sessions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Session id (`jwt_refresh_tokens.id`).
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '204':
+          description: Session revoked. Response data is null. The access token already issued for that session stays valid until it expires.
+        '401':
+          description: Not logged in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: rest_forbidden
+                message: Sorry, you are not allowed to do that.
+                data:
+                  status: 401
+        '403':
+          description: The session exists and the caller may not revoke it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: jwt_session_forbidden
+                message: You cannot revoke this session.
+                data:
+                  status: 403
+        '404':
+          description: No such session, or it is already revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: jwt_session_not_found
+                message: Session not found.
+                data:
+                  status: 404
 
 components:
   securitySchemes:
@@ -285,105 +548,151 @@ components:
       properties:
         success:
           type: boolean
-          description: Indicates if the request was successful
           example: true
-        message:
-          type: string
-          description: Human-readable message
-          example: Authentication successful
         data:
           type: object
           properties:
             access_token:
               type: string
-              description: JWT access token for API authentication
-              example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+              description: JWT access token (HS256). Claims are `iss` (`wp-rest-auth-jwt`), `sub`, `iat`, `exp`, `jti`, and `roles`.
             token_type:
               type: string
-              description: Token type (always "Bearer")
+              description: Always `Bearer`.
               example: Bearer
             expires_in:
               type: integer
-              description: Access token lifetime in seconds
+              description: Access-token lifetime in seconds. Default 3600. `JMJAP_ACCESS_TTL` wins over the saved setting.
               example: 3600
             user:
               $ref: '#/components/schemas/UserData'
+        message:
+          type: string
+          example: Authentication successful
 
     RefreshResponse:
       type: object
       properties:
         success:
           type: boolean
-          description: Indicates if the request was successful
           example: true
-        message:
-          type: string
-          description: Human-readable message
-          example: Token refreshed successfully
         data:
           type: object
           properties:
             access_token:
               type: string
-              description: New JWT access token
-              example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+              description: New JWT access token.
             token_type:
               type: string
-              description: Token type (always "Bearer")
               example: Bearer
             expires_in:
               type: integer
-              description: Access token lifetime in seconds
+              description: Access-token lifetime in seconds.
               example: 3600
+        message:
+          type: string
+          example: Token refreshed successfully
 
     UserData:
       type: object
-      description: WordPress user information
+      description: |
+        User object from `wp_auth_jwt_format_user_data()`.
+        `GET /verify` also includes `capabilities`. `POST /token` does not.
       properties:
         id:
           type: integer
-          description: WordPress user ID
+          description: WordPress user ID.
           example: 1
         username:
           type: string
-          description: WordPress username
           example: admin
         email:
           type: string
           format: email
-          description: User email address
           example: admin@example.com
         display_name:
           type: string
-          description: User display name
           example: Administrator
+        first_name:
+          type: string
+        last_name:
+          type: string
+        registered:
+          type: string
+          description: Value of user_registered.
         roles:
           type: array
-          description: User roles
           items:
             type: string
           example:
             - administrator
+        avatar_url:
+          type: string
+          description: Present when `get_avatar_url()` exists.
+        capabilities:
+          type: object
+          description: Role capabilities. Included on `GET /verify` only.
+          additionalProperties: true
+
+    SessionList:
+      type: object
+      description: Active refresh sessions. Not wrapped in `{ success, data, message }`.
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            description: Columns selected by `RefreshTokenManager::listActive()`. Values come back as strings. There is no last-used field.
+            properties:
+              id:
+                type: string
+                description: Session row id.
+              user_id:
+                type: string
+              created_at:
+                type: string
+                description: Unix timestamp, as stored.
+              expires_at:
+                type: string
+                description: Unix timestamp, as stored.
+              ip_address:
+                type: string
+              user_agent:
+                type: string
+        total:
+          type: integer
+          description: Number of active sessions matching the query, before paging.
 
     ErrorResponse:
       type: object
+      description: |
+        WordPress REST error body (`WP_Error`). This is not `{ success: false, data: { code, status } }`.
+      required:
+        - code
+        - message
+        - data
       properties:
-        success:
-          type: boolean
-          description: Indicates if the request was successful (always false for errors)
-          example: false
+        code:
+          type: string
+          description: Machine-readable error code.
+          example: invalid_credentials
         message:
           type: string
-          description: Human-readable error message
-          example: Invalid credentials
+          description: Human-readable message. A refresh hint, when present, is appended here.
+          example: Invalid username or password
         data:
           type: object
+          description: At least `status`. A missing refresh cookie may also include `hint` (since 1.3.0). Core's missing-parameter error includes `params`.
           properties:
-            code:
-              type: string
-              description: Machine-readable error code
-              example: invalid_credentials
             status:
               type: integer
-              description: HTTP status code
+              description: HTTP status code.
               example: 403
+            hint:
+              type: string
+              description: Developer hint for `missing_refresh_token`, when one applies.
+            params:
+              type: array
+              description: Parameter names, on `rest_missing_callback_param`.
+              items:
+                type: string
+          additionalProperties: true
